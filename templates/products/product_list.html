@@ -1,79 +1,238 @@
 {% extends 'base.html' %}
-{% block title %}Products{% endblock %}
+{% block title %}Products | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .catalog-banner {
+        background: radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.18), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 60%, #be123c 100%);
+        border-radius: 22px;
+        color: #ffffff;
+    }
+    .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: #fff1f2;
+        color: #9f1239;
+        border: 1px solid rgba(159, 18, 57, 0.2);
+        border-radius: 999px;
+        padding: 0.28rem 0.75rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .filter-chip:hover {
+        background: #ffe4e6;
+        color: #6b0f26;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
-    <div class="row">
-        <!-- Sidebar -->
-        <div class="col-lg-3 mb-4">
-            <div class="filter-sidebar">
-                <h6 class="fw-bold mb-3"><i class="fas fa-filter me-2 text-success"></i>Filter Products</h6>
-                <form method="GET">
-                    <input type="hidden" name="q" value="{{ query }}">
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small">Category</label>
-                        <div class="d-grid gap-1">
-                            <a href="?q={{ query }}" class="btn btn-sm {% if not selected_category %}btn-success{% else %}btn-outline-secondary{% endif %}">All Categories</a>
-                            {% for cat_key, cat_name in categories %}
-                            <a href="?category={{ cat_key }}&q={{ query }}" class="btn btn-sm {% if selected_category == cat_key %}btn-success{% else %}btn-outline-secondary{% endif %}">{{ cat_name }}</a>
-                            {% endfor %}
-                        </div>
-                    </div>
+    <!-- Marketplace Banner -->
+    <div class="catalog-banner p-4 mb-4 shadow-sm">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <span class="badge bg-white bg-opacity-15 text-warning rounded-pill px-3 py-1 mb-2">
+                    <i class="fas fa-store me-1"></i>Verified Farm Marketplace
+                </span>
+                <h2 class="fw-bold mb-1">Fresh Poultry &amp; Farm Products</h2>
+                <p class="text-white-50 small mb-0">
+                    Browse {{ total_count }} farm-fresh item(s) directly from verified local poultry producers.
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <form class="d-flex bg-white rounded-pill p-1 shadow" method="GET">
+                    <input type="hidden" name="category" value="{{ selected_category }}">
+                    <input type="hidden" name="farm" value="{{ farm_id }}">
+                    <input type="hidden" name="sort" value="{{ sort }}">
+                    <input type="hidden" name="in_stock" value="{{ in_stock }}">
+                    <input type="hidden" name="min_price" value="{{ min_price }}">
+                    <input type="hidden" name="max_price" value="{{ max_price }}">
+                    <input type="text" name="q" class="form-control border-0 bg-transparent shadow-none ps-3" placeholder="Search Desi Murgi, eggs, farm name..." value="{{ query }}">
+                    <button class="btn btn-warning-custom px-4" type="submit"><i class="fas fa-search me-1"></i>Search</button>
                 </form>
             </div>
         </div>
-        <!-- Products Grid -->
-        <div class="col-lg-9">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div>
-                    <h5 class="fw-bold mb-0">
-                        {% if query %}Results for "{{ query }}"{% elif selected_category %}{{ selected_category|title }}{% else %}All Products{% endif %}
-                    </h5>
-                    <small class="text-muted">{{ products.count }} product(s) found</small>
+    </div>
+
+    <div class="row g-4">
+        <!-- Sidebar Filters -->
+        <div class="col-lg-3">
+            <div class="filter-sidebar sticky-top" style="top: 88px; z-index: 10;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="fas fa-sliders-h me-2 text-success"></i>Filter Catalog</h6>
+                    {% if selected_category or query or in_stock or min_price or max_price or selected_farm %}
+                    <a href="{% url 'products:product_list' %}" class="small text-decoration-none text-danger fw-semibold">Reset All</a>
+                    {% endif %}
                 </div>
-                <form class="d-flex gap-2" method="GET">
+
+                <!-- Categories -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold small text-muted text-uppercase">Category</label>
+                    <div class="d-grid gap-1">
+                        <a href="?q={{ query }}&farm={{ farm_id }}&sort={{ sort }}&in_stock={{ in_stock }}&min_price={{ min_price }}&max_price={{ max_price }}"
+                           class="btn btn-sm text-start {% if not selected_category %}btn-brand{% else %}btn-light{% endif %}">
+                            <i class="fas fa-th-large me-2"></i>All Categories
+                        </a>
+                        {% for cat_key, cat_name in categories %}
+                        <a href="?category={{ cat_key }}&q={{ query }}&farm={{ farm_id }}&sort={{ sort }}&in_stock={{ in_stock }}&min_price={{ min_price }}&max_price={{ max_price }}"
+                           class="btn btn-sm text-start {% if selected_category == cat_key %}btn-brand{% else %}btn-light{% endif %}">
+                            {{ cat_name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Price, Farm & Stock Form -->
+                <form method="GET">
                     <input type="hidden" name="category" value="{{ selected_category }}">
-                    <input type="text" name="q" class="form-control form-control-sm" placeholder="Search products..." value="{{ query }}">
-                    <button class="btn btn-success btn-sm" type="submit"><i class="fas fa-search"></i></button>
+                    <input type="hidden" name="q" value="{{ query }}">
+                    <input type="hidden" name="sort" value="{{ sort }}">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-muted text-uppercase">Verified Farm</label>
+                        <select name="farm" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">All Verified Farms</option>
+                            {% for farm in verified_farms %}
+                            <option value="{{ farm.pk }}" {% if selected_farm and selected_farm.pk == farm.pk %}selected{% endif %}>{{ farm.farm_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-muted text-uppercase">Price Range (৳)</label>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <input type="number" name="min_price" class="form-control form-control-sm" placeholder="Min ৳" min="0" value="{{ min_price }}">
+                            </div>
+                            <div class="col-6">
+                                <input type="number" name="max_price" class="form-control form-control-sm" placeholder="Max ৳" min="0" value="{{ max_price }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="inStockSwitch" name="in_stock" value="1" {% if in_stock == '1' %}checked{% endif %} onchange="this.form.submit()">
+                        <label class="form-check-label small fw-semibold" for="inStockSwitch">In Stock Only</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-brand btn-sm w-100">Apply Filters</button>
                 </form>
             </div>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="col-lg-9">
+            <!-- Toolbar -->
+            <div class="surface-card p-3 mb-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                <div>
+                    <h5 class="fw-bold mb-0">
+                        {% if query %}Results for "{{ query }}"{% elif selected_farm %}{{ selected_farm.farm_name }}{% elif selected_category %}{{ selected_category|title }}{% else %}All Products{% endif %}
+                    </h5>
+                    <small class="text-muted">Showing {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} of {{ total_count }} product(s)</small>
+                </div>
+                <form class="d-flex align-items-center gap-2" method="GET">
+                    <input type="hidden" name="category" value="{{ selected_category }}">
+                    <input type="hidden" name="farm" value="{{ farm_id }}">
+                    <input type="hidden" name="q" value="{{ query }}">
+                    <input type="hidden" name="in_stock" value="{{ in_stock }}">
+                    <input type="hidden" name="min_price" value="{{ min_price }}">
+                    <input type="hidden" name="max_price" value="{{ max_price }}">
+                    <label class="small text-muted fw-semibold text-nowrap mb-0">Sort by:</label>
+                    <select name="sort" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+                        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+                        <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                        <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                        <option value="rating" {% if sort == 'rating' %}selected{% endif %}>Top Rated</option>
+                    </select>
+                </form>
+            </div>
+
+            <!-- Active Filter Chips -->
+            {% if selected_category or query or in_stock == '1' or min_price or max_price or selected_farm %}
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                {% if selected_category %}
+                <a href="?q={{ query }}&farm={{ farm_id }}&sort={{ sort }}&in_stock={{ in_stock }}&min_price={{ min_price }}&max_price={{ max_price }}" class="filter-chip">
+                    Category: {{ selected_category }} <i class="fas fa-times"></i>
+                </a>
+                {% endif %}
+                {% if selected_farm %}
+                <a href="?category={{ selected_category }}&q={{ query }}&sort={{ sort }}&in_stock={{ in_stock }}&min_price={{ min_price }}&max_price={{ max_price }}" class="filter-chip">
+                    Farm: {{ selected_farm.farm_name }} <i class="fas fa-times"></i>
+                </a>
+                {% endif %}
+                {% if min_price or max_price %}
+                <a href="?category={{ selected_category }}&q={{ query }}&farm={{ farm_id }}&sort={{ sort }}&in_stock={{ in_stock }}" class="filter-chip">
+                    Price: ৳{{ min_price|default:'0' }} – ৳{{ max_price|default:'Any' }} <i class="fas fa-times"></i>
+                </a>
+                {% endif %}
+                {% if in_stock == '1' %}
+                <a href="?category={{ selected_category }}&q={{ query }}&farm={{ farm_id }}&sort={{ sort }}&min_price={{ min_price }}&max_price={{ max_price }}" class="filter-chip">
+                    In Stock Only <i class="fas fa-times"></i>
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Grid -->
             <div class="row g-3">
                 {% for product in products %}
                 <div class="col-sm-6 col-md-4">
                     <div class="card product-card">
-                        <div class="position-relative">
+                        <div class="card-img-wrap">
                             {% with product.get_primary_image as img %}
                             {% if img %}
                             <img src="{{ img.image.url }}" class="card-img-top" alt="{{ product.name }}">
                             {% else %}
-                            <div class="card-img-top img-placeholder d-flex align-items-center justify-content-center bg-light" style="height:200px">
-                                <span style="font-size:3.5rem">{% if product.category == 'egg' %}🥚{% elif product.category == 'desi_murgi' %}🐓{% elif product.category == 'duck' %}🦆{% else %}🍗{% endif %}</span>
+                            <div class="w-100 h-100 img-placeholder">
+                                {% if product.category == 'egg' %}
+                                <i class="fas fa-egg fa-3x text-warning"></i>
+                                {% elif product.category == 'desi_murgi' %}
+                                <i class="fas fa-drumstick-bite fa-3x text-success"></i>
+                                {% elif product.category == 'duck' %}
+                                <i class="fas fa-feather fa-3x text-success"></i>
+                                {% else %}
+                                <i class="fas fa-kiwi-bird fa-3x text-success"></i>
+                                {% endif %}
                             </div>
                             {% endif %}
                             {% endwith %}
-                            <span class="badge bg-success position-absolute top-0 start-0 m-2">{{ product.get_category_display }}</span>
-                            {% if product.quantity == 0 %}<span class="badge bg-danger position-absolute top-0 end-0 m-2">Out of Stock</span>{% endif %}
-                        </div>
-                        <div class="card-body">
-                            <h6 class="fw-bold mb-1">{{ product.name }}</h6>
-                            {% if product.seller.has_farm_profile %}
-                            <p class="text-muted small mb-1"><i class="fas fa-tractor me-1"></i>{{ product.seller.farm_profile.farm_name }}</p>
+                            <span class="badge bg-success position-absolute top-0 start-0 m-2 rounded-pill">{{ product.get_category_display }}</span>
+                            {% if product.quantity == 0 %}
+                            <span class="badge bg-danger position-absolute top-0 end-0 m-2 rounded-pill">Out of Stock</span>
+                            {% elif product.is_featured %}
+                            <span class="badge bg-warning text-dark position-absolute top-0 end-0 m-2 rounded-pill"><i class="fas fa-star me-1"></i>Featured</span>
                             {% endif %}
-                            <div class="d-flex align-items-center mb-2">
-                                {% with product.get_avg_rating as rating %}
-                                {% for i in "12345" %}
-                                <i class="fas fa-star {% if forloop.counter <= rating %}star-rating{% else %}text-muted{% endif %}" style="font-size:0.7rem"></i>
-                                {% endfor %}
-                                <small class="text-muted ms-1">({{ product.get_review_count }})</small>
-                                {% endwith %}
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h6 class="fw-bold mb-1 text-truncate">{{ product.name }}</h6>
+                            {% if product.seller.has_farm_profile %}
+                            <p class="text-muted small mb-2 text-truncate"><i class="fas fa-tractor me-1 text-success"></i>{{ product.seller.farm_profile.farm_name }}</p>
+                            {% endif %}
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="d-flex align-items-center">
+                                    {% with product.get_avg_rating as rating %}
+                                    {% for i in "12345" %}
+                                    <i class="fas fa-star {% if forloop.counter <= rating %}star-rating{% else %}text-muted opacity-25{% endif %}" style="font-size:0.75rem"></i>
+                                    {% endfor %}
+                                    <small class="text-muted ms-1">({{ product.get_review_count }})</small>
+                                    {% endwith %}
+                                </div>
+                                {% if product.quantity > 0 %}
+                                <small class="text-muted">{{ product.quantity }} left</small>
+                                {% endif %}
                             </div>
-                            <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
                                 <div>
                                     <span class="fw-bold text-success fs-5">৳{{ product.price }}</span>
                                     <small class="text-muted">/{{ product.get_unit_display }}</small>
                                 </div>
                                 {% if user.is_authenticated and user.is_buyer and product.quantity > 0 %}
-                                <a href="{% url 'orders:add_to_cart' product.pk %}" class="btn btn-success btn-sm">
-                                    <i class="fas fa-cart-plus"></i>
+                                <a href="{% url 'orders:add_to_cart' product.pk %}" class="btn btn-brand btn-sm position-relative z-2 px-3 rounded-pill" title="Add to Cart">
+                                    <i class="fas fa-cart-plus me-1"></i>Add
                                 </a>
                                 {% endif %}
                             </div>
@@ -82,15 +241,39 @@
                     </div>
                 </div>
                 {% empty %}
-                <div class="col-12 text-center py-5">
-                    <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
-                    <h5 class="text-muted">No products found</h5>
-                    {% if query or selected_category %}
-                    <a href="{% url 'products:product_list' %}" class="btn btn-outline-success mt-2">Clear Filters</a>
-                    {% endif %}
+                <div class="col-12">
+                    <div class="surface-card text-center py-5">
+                        <i class="fas fa-box-open fa-3x text-muted opacity-50 mb-3"></i>
+                        <h5 class="fw-bold text-muted">No products match your filters</h5>
+                        <p class="text-muted small">Try adjusting your price range, farm, or search keywords.</p>
+                        <a href="{% url 'products:product_list' %}" class="btn btn-outline-success rounded-pill px-4 mt-1">Clear All Filters</a>
+                    </div>
                 </div>
                 {% endfor %}
             </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav class="mt-4 d-flex justify-content-center" aria-label="Product pagination">
+                <ul class="pagination">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&category={{ selected_category }}&farm={{ farm_id }}&q={{ query }}&sort={{ sort }}&in_stock={{ in_stock }}&min_price={{ min_price }}&max_price={{ max_price }}">Previous</a>
+                    </li>
+                    {% endif %}
+                    {% for num in page_obj.paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}&category={{ selected_category }}&farm={{ farm_id }}&q={{ query }}&sort={{ sort }}&in_stock={{ in_stock }}&min_price={{ min_price }}&max_price={{ max_price }}">{{ num }}</a>
+                    </li>
+                    {% endfor %}
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}&category={{ selected_category }}&farm={{ farm_id }}&q={{ query }}&sort={{ sort }}&in_stock={{ in_stock }}&min_price={{ min_price }}&max_price={{ max_price }}">Next</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
         </div>
     </div>
 </div>

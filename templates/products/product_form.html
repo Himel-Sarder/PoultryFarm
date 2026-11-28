@@ -1,69 +1,244 @@
 {% extends 'base.html' %}
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ title }} | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-hero-banner {
+        background: radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.18), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 60%, #be123c 100%);
+        border-radius: 22px;
+        color: #ffffff;
+    }
+    .upload-dropzone {
+        border: 2px dashed rgba(159, 18, 57, 0.28);
+        background: #fff8f9;
+        border-radius: 16px;
+        padding: 1.75rem 1.25rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: block;
+    }
+    .upload-dropzone:hover {
+        border-color: var(--brand-primary);
+        background: #fff1f2;
+    }
+    .gallery-thumb-card {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(15, 23, 42, 0.1);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    .gallery-thumb-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .gallery-delete-btn {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #dc2626;
+        color: #ffffff;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    .gallery-delete-btn:hover {
+        background: #b91c1c;
+        color: #ffffff;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
     <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-body p-4">
-                    <h4 class="fw-bold mb-4"><i class="fas fa-box me-2 text-success"></i>{{ title }}</h4>
-                    <form method="post" enctype="multipart/form-data">
-                        {% csrf_token %}
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold">Product Name *</label>
-                                {{ form.name }}
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold">Category *</label>
-                                {{ form.category }}
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">Price (৳) *</label>
-                                {{ form.price }}
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">Unit *</label>
-                                {{ form.unit }}
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">Quantity Available *</label>
-                                {{ form.quantity }}
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label fw-semibold">Description *</label>
-                                {{ form.description }}
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label fw-semibold">Product Images</label>
-                                <input type="file" name="images" class="form-control" multiple accept="image/*">
-                                <small class="text-muted">You can select multiple images. First image will be the primary image.</small>
-                                {% if product %}
-                                <div class="d-flex gap-2 flex-wrap mt-2">
-                                    {% for img in product.images.all %}
-                                    <div class="position-relative">
-                                        <img src="{{ img.image.url }}" width="80" height="80" class="rounded" style="object-fit:cover">
-                                        <a href="{% url 'products:delete_image' img.pk %}" class="position-absolute top-0 end-0 badge bg-danger" style="font-size:0.6rem" onclick="return confirm('Delete image?')">✕</a>
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                                {% endif %}
-                            </div>
-                            <div class="col-12">
-                                <div class="form-check">
-                                    {{ form.is_available }}
-                                    <label class="form-check-label fw-semibold">Available for Sale</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="d-flex gap-2 mt-4">
-                            <button type="submit" class="btn btn-success">Save Product</button>
-                            <a href="{% url 'products:seller_products' %}" class="btn btn-outline-secondary">Cancel</a>
-                        </div>
-                    </form>
+        <div class="col-lg-9">
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="surface-card px-3 py-2 mb-4 d-inline-block">
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-decoration-none fw-semibold">Home</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'products:seller_products' %}" class="text-decoration-none fw-semibold">Manage Products</a></li>
+                    <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">{{ title }}</li>
+                </ol>
+            </nav>
+
+            <!-- Hero Banner -->
+            <div class="form-hero-banner p-4 mb-4 shadow-sm">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                    <div>
+                        <span class="badge bg-white bg-opacity-15 text-warning rounded-pill px-3 py-1 mb-2">
+                            <i class="fas fa-box-open me-1"></i>Seller Catalog
+                        </span>
+                        <h2 class="fw-bold mb-1">{{ title }}</h2>
+                        <p class="text-white-50 small mb-0">
+                            {% if product %}Updating <strong>{{ product.name }}</strong>{% else %}List a fresh poultry product in your farm storefront{% endif %}
+                        </p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        {% if product %}
+                        <a href="{% url 'products:product_detail' product.pk %}" class="btn btn-outline-light-custom px-3">
+                            <i class="fas fa-external-link-alt me-1"></i>View Live
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'products:seller_products' %}" class="btn btn-warning-custom px-3">
+                            <i class="fas fa-arrow-left me-1"></i>My Products
+                        </a>
+                    </div>
                 </div>
             </div>
+
+            <!-- Form -->
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- Section 1: Basic Info -->
+                <div class="surface-card p-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                        <span class="badge bg-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width:26px;height:26px;">1</span>
+                        <h6 class="fw-bold text-dark mb-0">Basic Product Information</h6>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold small">Product Name *</label>
+                            {{ form.name }}
+                            {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold small">Category *</label>
+                            {{ form.category }}
+                            {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Description *</label>
+                            {{ form.description }}
+                            {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Pricing & Inventory -->
+                <div class="surface-card p-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                        <span class="badge bg-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width:26px;height:26px;">2</span>
+                        <h6 class="fw-bold text-dark mb-0">Pricing &amp; Inventory</h6>
+                    </div>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Price (৳) *</label>
+                            {{ form.price }}
+                            {% if form.price.errors %}<div class="text-danger small mt-1">{{ form.price.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Unit *</label>
+                            {{ form.unit }}
+                            {% if form.unit.errors %}<div class="text-danger small mt-1">{{ form.unit.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Quantity Available *</label>
+                            {{ form.quantity }}
+                            {% if form.quantity.errors %}<div class="text-danger small mt-1">{{ form.quantity.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-12 pt-2">
+                            <div class="bg-light rounded-3 px-3 py-3 border">
+                                <div class="form-check form-switch mb-0">
+                                    {{ form.is_available }}
+                                    <label class="form-check-label fw-semibold text-dark ms-1" for="{{ form.is_available.id_for_label }}">
+                                        Available for Sale <span class="text-muted fw-normal small">(Visible to buyers on the marketplace)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Images -->
+                <div class="surface-card p-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                        <span class="badge bg-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width:26px;height:26px;">3</span>
+                        <h6 class="fw-bold text-dark mb-0">Product Gallery</h6>
+                    </div>
+
+                    <label for="product-images-input" class="upload-dropzone mb-3">
+                        <i class="fas fa-cloud-upload-alt fa-2x text-success mb-2"></i>
+                        <div class="fw-bold text-dark">Click to upload product photos</div>
+                        <div class="text-secondary small">You can select multiple images. The first image is used as the primary photo.</div>
+                        <input type="file" name="images" id="product-images-input" class="d-none" multiple accept="image/*" onchange="previewNewImages(this)">
+                    </label>
+
+                    <!-- Live New Image Previews -->
+                    <div id="new-images-preview" class="d-flex gap-2 flex-wrap mb-3 d-none"></div>
+
+                    {% if product and product.images.all %}
+                    <div class="pt-2">
+                        <div class="small fw-semibold text-secondary mb-2">Current Uploaded Photos ({{ product.images.count }})</div>
+                        <div class="d-flex gap-3 flex-wrap">
+                            {% for img in product.images.all %}
+                            <div class="gallery-thumb-card">
+                                <img src="{{ img.image.url }}" alt="{{ product.name }}">
+                                {% if img.is_primary %}
+                                <span class="badge bg-success position-absolute bottom-0 start-0 m-1" style="font-size:0.62rem;">Primary</span>
+                                {% endif %}
+                                <a href="{% url 'products:delete_image' img.pk %}" class="gallery-delete-btn" onclick="return confirm('Delete this image?')" title="Delete image">
+                                    <i class="fas fa-times"></i>
+                                </a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Submit Actions -->
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-brand btn-lg px-5 shadow-sm">
+                        <i class="fas fa-save me-2"></i>Save Product
+                    </button>
+                    <a href="{% url 'products:seller_products' %}" class="btn btn-outline-secondary btn-lg px-4">Cancel</a>
+                </div>
+            </form>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewNewImages(input) {
+    const container = document.getElementById('new-images-preview');
+    container.innerHTML = '';
+    if (!input.files || input.files.length === 0) {
+        container.classList.add('d-none');
+        return;
+    }
+    container.classList.remove('d-none');
+    Array.from(input.files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+            const card = document.createElement('div');
+            card.className = 'gallery-thumb-card';
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-warning text-dark position-absolute bottom-0 start-0 m-1';
+            badge.style.fontSize = '0.62rem';
+            badge.textContent = 'New';
+            card.appendChild(img);
+            card.appendChild(badge);
+            container.appendChild(card);
+        };
+        reader.readAsDataURL(file);
+    });
+}
+</script>
 {% endblock %}

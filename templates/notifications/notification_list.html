@@ -1,36 +1,136 @@
 {% extends 'base.html' %}
-{% block title %}Notifications{% endblock %}
+{% block title %}Notifications | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .notif-banner {
+        background: radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.18), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 60%, #be123c 100%);
+        border-radius: 22px;
+        color: #ffffff;
+    }
+    .notif-tab {
+        border-radius: 999px;
+        padding: 0.38rem 0.95rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        text-decoration: none;
+        background: rgba(255, 255, 255, 0.14);
+        color: rgba(255, 255, 255, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        transition: all 0.2s;
+    }
+    .notif-tab:hover {
+        background: rgba(255, 255, 255, 0.25);
+        color: #ffffff;
+    }
+    .notif-tab.active {
+        background: #ffffff;
+        color: var(--brand-primary);
+        border-color: #ffffff;
+    }
+    .notif-icon-circle {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
-    <h4 class="fw-bold mb-4"><i class="fas fa-bell me-2 text-success"></i>Notifications</h4>
-    <div class="card border-0 shadow-sm rounded-4">
-        {% if notifications %}
-        {% for notif in notifications %}
-        <div class="notification-item {% if not notif.is_read %}unread{% endif %} px-4">
-            <div class="d-flex align-items-start gap-3">
-                <div class="mt-1">
-                    {% if notif.notification_type == 'order' %}<i class="fas fa-shopping-bag text-success fs-5"></i>
-                    {% elif notif.notification_type == 'message' %}<i class="fas fa-comments text-primary fs-5"></i>
-                    {% elif notif.notification_type == 'social' %}<i class="fas fa-heart text-danger fs-5"></i>
-                    {% else %}<i class="fas fa-info-circle text-warning fs-5"></i>{% endif %}
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <!-- Header Banner -->
+            <div class="notif-banner p-4 p-lg-5 mb-4 shadow-sm">
+                <div class="row align-items-center g-3">
+                    <div class="col-md-6">
+                        <span class="badge bg-white bg-opacity-15 text-warning rounded-pill px-3 py-1 mb-2">
+                            <i class="fas fa-bell me-1"></i>Activity Center
+                        </span>
+                        <h2 class="fw-bold mb-1">Notifications</h2>
+                        <p class="text-white-50 small mb-0">
+                            {{ notifications|length }} notification{{ notifications|length|pluralize }}
+                            {% if unread_ids %} &middot; <strong class="text-warning">{{ unread_ids|length }} new</strong>{% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+                            <a href="?" class="notif-tab {% if not notif_type %}active{% endif %}">All</a>
+                            <a href="?type=order" class="notif-tab {% if notif_type == 'order' %}active{% endif %}">Orders</a>
+                            <a href="?type=message" class="notif-tab {% if notif_type == 'message' %}active{% endif %}">Messages</a>
+                            <a href="?type=social" class="notif-tab {% if notif_type == 'social' %}active{% endif %}">Social</a>
+                        </div>
+                    </div>
                 </div>
-                <div class="flex-grow-1">
-                    <div class="fw-semibold">{{ notif.title }}{% if not notif.is_read %}<span class="badge bg-success ms-2" style="font-size:0.65rem">New</span>{% endif %}</div>
-                    <div class="text-muted small">{{ notif.message }}</div>
-                    <div class="text-muted" style="font-size:0.75rem">{{ notif.created_at|date:"M d, Y H:i" }}</div>
+            </div>
+
+            <!-- Notifications List -->
+            <div class="surface-card overflow-hidden">
+                {% if notifications %}
+                {% for notif in notifications %}
+                <div class="notification-item {% if notif.pk in unread_ids %}unread{% endif %} px-4 py-3">
+                    <div class="d-flex align-items-start gap-3">
+                        {% if notif.notification_type == 'order' %}
+                        <div class="notif-icon-circle bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-shopping-bag"></i>
+                        </div>
+                        {% elif notif.notification_type == 'message' %}
+                        <div class="notif-icon-circle bg-primary bg-opacity-10 text-primary">
+                            <i class="fas fa-comments"></i>
+                        </div>
+                        {% elif notif.notification_type == 'social' %}
+                        <div class="notif-icon-circle bg-danger bg-opacity-10 text-danger">
+                            <i class="fas fa-heart"></i>
+                        </div>
+                        {% else %}
+                        <div class="notif-icon-circle bg-warning bg-opacity-25 text-dark">
+                            <i class="fas fa-info-circle text-warning"></i>
+                        </div>
+                        {% endif %}
+
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                <span class="fw-bold text-dark">{{ notif.title }}</span>
+                                {% if notif.pk in unread_ids %}
+                                <span class="badge bg-success rounded-pill" style="font-size:0.68rem;">New</span>
+                                {% endif %}
+                            </div>
+                            <p class="text-secondary small mb-1 lh-base">{{ notif.message }}</p>
+                            <div class="text-muted" style="font-size:0.76rem;">
+                                <i class="far fa-clock me-1"></i>{{ notif.created_at|timesince }} ago &middot; {{ notif.created_at|date:"M d, Y H:i" }}
+                            </div>
+                        </div>
+
+                        {% if notif.link %}
+                        <a href="{% url 'notifications:mark_read' notif.pk %}" class="btn btn-sm btn-outline-success rounded-pill px-3 flex-shrink-0">
+                            View <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                        {% endif %}
+                    </div>
                 </div>
-                {% if notif.link %}
-                <a href="{{ notif.link }}" class="btn btn-sm btn-outline-success">View</a>
+                {% endfor %}
+                {% else %}
+                <div class="text-center py-5 px-4">
+                    <i class="fas fa-bell-slash fa-3x text-muted opacity-50 mb-3"></i>
+                    <h5 class="fw-bold text-dark">No notifications yet</h5>
+                    <p class="text-secondary small mb-4">
+                        {% if notif_type %}No {{ notif_type }} notifications found.{% else %}You're all caught up! Order updates and messages will appear here.{% endif %}
+                    </p>
+                    {% if notif_type %}
+                    <a href="?" class="btn btn-outline-success rounded-pill px-4">Show All Notifications</a>
+                    {% else %}
+                    <a href="{% url 'products:product_list' %}" class="btn btn-brand rounded-pill px-4">Browse Products</a>
+                    {% endif %}
+                </div>
                 {% endif %}
             </div>
         </div>
-        {% endfor %}
-        {% else %}
-        <div class="text-center py-5">
-            <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
-            <p class="text-muted">No notifications yet.</p>
-        </div>
-        {% endif %}
     </div>
 </div>
 {% endblock %}

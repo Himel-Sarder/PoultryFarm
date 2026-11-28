@@ -1,101 +1,249 @@
 {% extends 'base.html' %}
-{% block title %}Checkout{% endblock %}
+{% block title %}Secure Checkout | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .checkout-stepper {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    .step-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 1rem;
+        border-radius: 999px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        background: #ffffff;
+        color: #64748b;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .step-pill.done {
+        background: #fff1f2;
+        color: var(--brand-primary);
+        border-color: rgba(159, 18, 57, 0.2);
+    }
+    .step-pill.active {
+        background: linear-gradient(135deg, var(--brand-dark), var(--brand-primary));
+        color: #ffffff;
+        border-color: transparent;
+        box-shadow: 0 6px 16px rgba(159, 18, 57, 0.25);
+    }
+    .payment-option-card {
+        border: 2px solid rgba(15, 23, 42, 0.1);
+        border-radius: 14px;
+        padding: 1rem 1.1rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        background: #ffffff;
+    }
+    .payment-option-card:hover {
+        border-color: rgba(159, 18, 57, 0.35);
+    }
+    .payment-option-card:has(input:checked) {
+        border-color: var(--brand-primary);
+        background: #fff1f2;
+        box-shadow: 0 6px 16px rgba(159, 18, 57, 0.12);
+    }
+    .merchant-box {
+        background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+        border: 1px solid rgba(159, 18, 57, 0.2);
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
-    <h4 class="fw-bold mb-4"><i class="fas fa-credit-card me-2 text-success"></i>Checkout</h4>
+    <!-- Header & Stepper -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-1"><i class="fas fa-lock me-2 text-success"></i>Secure Checkout</h3>
+            <p class="text-secondary small mb-0">Complete your delivery details and mobile payment to confirm your order.</p>
+        </div>
+        <div class="checkout-stepper">
+            <a href="{% url 'orders:cart' %}" class="step-pill done text-decoration-none">
+                <i class="fas fa-check-circle"></i>1. Cart
+            </a>
+            <i class="fas fa-chevron-right text-muted small"></i>
+            <span class="step-pill active">
+                <i class="fas fa-credit-card"></i>2. Delivery &amp; Payment
+            </span>
+            <i class="fas fa-chevron-right text-muted small"></i>
+            <span class="step-pill">
+                <i class="fas fa-box-open"></i>3. Confirmation
+            </span>
+        </div>
+    </div>
+
     <div class="row g-4">
+        <!-- Left: Delivery & Payment Form -->
         <div class="col-lg-7">
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-body p-4">
-                    <h6 class="fw-bold mb-3">Delivery Information</h6>
-                    <form method="post" id="checkout-form">
-                        {% csrf_token %}
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Delivery Address *</label>
-                            <textarea name="delivery_address" class="form-control" rows="3" placeholder="Enter full delivery address..." required></textarea>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Phone Number *</label>
+            <form method="post" id="checkout-form">
+                {% csrf_token %}
+
+                <!-- Step 1: Delivery -->
+                <div class="surface-card p-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                        <span class="badge bg-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width:26px;height:26px;">1</span>
+                        <h6 class="fw-bold text-dark mb-0">Delivery Information</h6>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Full Delivery Address *</label>
+                        <textarea name="delivery_address" class="form-control" rows="3" placeholder="House / Flat no., Road, Area, District..." required></textarea>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold small">Contact Phone Number *</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fas fa-phone-alt text-success"></i></span>
                             <input type="text" name="phone_number" class="form-control" placeholder="01XXXXXXXXX" value="{{ request.user.phone_number }}" required>
                         </div>
-                        <hr>
-                        <h6 class="fw-bold mb-3">Payment Information</h6>
-                        <div class="alert alert-info">
-                            <i class="fas fa-info-circle me-2"></i>
-                            Send payment to merchant number: <strong>01745532992</strong>
+                    </div>
+                </div>
+
+                <!-- Step 2: Payment -->
+                <div class="surface-card p-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                        <span class="badge bg-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width:26px;height:26px;">2</span>
+                        <h6 class="fw-bold text-dark mb-0">Mobile Banking Payment</h6>
+                    </div>
+
+                    <div class="merchant-box d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                        <div>
+                            <div class="small text-secondary fw-semibold">Send Money / Merchant Payment To:</div>
+                            <div class="fs-5 fw-bold text-dark font-monospace">01745532992</div>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Payment Method *</label>
-                            <div class="d-flex gap-3">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="payment_method" value="bkash" id="bkash" required>
-                                    <label class="form-check-label fw-semibold text-danger" for="bkash">
-                                        <i class="fas fa-mobile-alt me-1"></i> bKash
-                                    </label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="payment_method" value="nagad" id="nagad">
-                                    <label class="form-check-label fw-semibold text-warning" for="nagad">
-                                        <i class="fas fa-mobile-alt me-1"></i> Nagad
-                                    </label>
+                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold" onclick="copyShareLink('01745532992')">
+                            <i class="far fa-copy me-1"></i>Copy Number
+                        </button>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Select Payment Method *</label>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label class="payment-option-card d-flex align-items-center justify-content-between w-100" for="bkash">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input class="form-check-input mt-0" type="radio" name="payment_method" value="bkash" id="bkash" required>
+                                        <div>
+                                            <div class="fw-bold text-danger">bKash</div>
+                                            <div class="text-muted" style="font-size:0.74rem;">Mobile Wallet</div>
+                                        </div>
+                                    </div>
+                                    <img src="https://i.postimg.cc/SNjGSNBc/vecteezy-bkash-logo-mobile-banking-app-icon-transparent-background-68764270.png" alt="bKash" style="height:34px;width:auto;object-fit:contain;">
+                                </label>
+                            </div>
+                            <div class="col-6">
+                                <label class="payment-option-card d-flex align-items-center justify-content-between w-100" for="nagad">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input class="form-check-input mt-0" type="radio" name="payment_method" value="nagad" id="nagad">
+                                        <div>
+                                            <div class="fw-bold text-warning">Nagad</div>
+                                            <div class="text-muted" style="font-size:0.74rem;">Digital Payment</div>
+                                        </div>
+                                    </div>
+                                    <img src="https://i.postimg.cc/nLK4Rsmt/nagad-com-bd-logo.png" alt="Nagad" style="height:30px;width:auto;object-fit:contain;">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold small">Transaction ID (TrxID) *</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fas fa-hashtag text-success"></i></span>
+                            <input type="text" name="transaction_id" class="form-control font-monospace" placeholder="e.g. 9G7H2K4L1M" required>
+                        </div>
+                        <small class="text-muted">Enter the exact TrxID from your bKash or Nagad confirmation SMS.</small>
+                    </div>
+                </div>
+
+                <!-- Step 3: Coupon -->
+                <div class="surface-card p-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="fas fa-tag text-success"></i>
+                        <h6 class="fw-bold text-dark mb-0">Promo / Coupon Code <span class="text-muted fw-normal small">(Optional)</span></h6>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="coupon_code" name="coupon_code" class="form-control text-uppercase" placeholder="Enter coupon code" onkeydown="if(event.key==='Enter'){event.preventDefault();validateCoupon();}">
+                        <input type="hidden" id="cart_total" value="{{ cart.get_total }}">
+                        <button type="button" class="btn btn-outline-success fw-semibold px-4" onclick="validateCoupon()">Apply</button>
+                    </div>
+                    <div id="coupon-message" class="small mt-2"></div>
+                </div>
+
+                <button type="submit" class="btn btn-brand w-100 btn-lg py-3 shadow-sm">
+                    <i class="fas fa-check-circle me-2"></i>Confirm &amp; Place Order
+                </button>
+            </form>
+        </div>
+
+        <!-- Right: Sticky Order Summary -->
+        <div class="col-lg-5">
+            <div class="surface-card p-4 sticky-top" style="top: 88px; z-index: 10;">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <h5 class="fw-bold text-dark mb-0">Order Summary</h5>
+                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-1">{{ cart.items.count }} item{{ cart.items.count|pluralize }}</span>
+                </div>
+
+                <div class="mb-3" style="max-height: 280px; overflow-y: auto;">
+                    {% for item in cart.items.all %}
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            {% with item.product.get_primary_image as img %}
+                            {% if img %}
+                            <img src="{{ img.image.url }}" width="48" height="48" class="rounded-3 border" style="object-fit:cover;flex-shrink:0;" alt="{{ item.product.name }}">
+                            {% else %}
+                            <div class="rounded-3 img-placeholder" style="width:48px;height:48px;flex-shrink:0;"><i class="fas fa-drumstick-bite text-success"></i></div>
+                            {% endif %}
+                            {% endwith %}
+                            <div class="min-w-0">
+                                <div class="small fw-bold text-dark text-truncate">{{ item.product.name }}</div>
+                                <div class="text-muted" style="font-size:0.75rem;">
+                                    ৳{{ item.product.price }} &times; {{ item.quantity }} {{ item.product.get_unit_display }}
                                 </div>
                             </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Transaction ID *</label>
-                            <input type="text" name="transaction_id" class="form-control" placeholder="Enter your transaction ID after payment" required>
-                            <small class="text-muted">Send money to 01745532992 and enter the transaction ID here.</small>
-                        </div>
-                        <hr>
-                        <h6 class="fw-bold mb-3">Coupon Code (Optional)</h6>
-                        <div class="input-group mb-2">
-                            <input type="text" id="coupon_code" name="coupon_code" class="form-control" placeholder="Enter coupon code">
-                            <input type="hidden" id="cart_total" value="{{ cart.get_total }}">
-                            <button type="button" class="btn btn-outline-success" onclick="validateCoupon()">Apply</button>
-                        </div>
-                        <div id="coupon-message" class="small mt-1"></div>
-
-                        <button type="submit" class="btn btn-success w-100 btn-lg mt-4">
-                            <i class="fas fa-check-circle me-2"></i>Place Order
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-5">
-            <div class="card border-0 shadow-sm rounded-4 p-3">
-                <h6 class="fw-bold mb-3">Order Summary</h6>
-                {% for item in cart.items.all %}
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <div class="d-flex align-items-center gap-2">
-                        {% with item.product.get_primary_image as img %}
-                        {% if img %}<img src="{{ img.image.url }}" width="40" height="40" class="rounded" style="object-fit:cover">
-                        {% else %}<div class="rounded bg-light d-flex align-items-center justify-content-center" style="width:40px;height:40px">🍗</div>{% endif %}
-                        {% endwith %}
-                        <div>
-                            <div class="small fw-semibold">{{ item.product.name }}</div>
-                            <div class="text-muted" style="font-size:0.75rem">Qty: {{ item.quantity }}</div>
-                        </div>
+                        <span class="fw-bold text-dark ms-2">৳{{ item.get_subtotal }}</span>
                     </div>
-                    <span class="fw-semibold">৳{{ item.get_subtotal }}</span>
+                    {% endfor %}
                 </div>
-                {% endfor %}
+
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-secondary">Subtotal</span>
+                    <span class="fw-semibold text-dark">৳{{ cart.get_total }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small text-success">
+                    <span>Coupon Discount</span>
+                    <span id="discount_amount" class="fw-semibold">৳0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-secondary">Farm Dispatch</span>
+                    <span class="text-success fw-semibold">Direct Delivery</span>
+                </div>
+
                 <hr>
-                <div class="d-flex justify-content-between mb-1">
-                    <span>Subtotal</span>
-                    <span>৳{{ cart.get_total }}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-1 text-success">
-                    <span>Discount</span>
-                    <span id="discount_amount">৳0.00</span>
-                </div>
-                <hr>
-                <div class="d-flex justify-content-between fw-bold fs-5">
-                    <span>Total</span>
+
+                <div class="d-flex justify-content-between align-items-center fw-bold fs-4 mb-3">
+                    <span class="text-dark">Total</span>
                     <span class="text-success" id="final_total">৳{{ cart.get_total }}</span>
                 </div>
-                <div class="alert alert-warning mt-3 mb-0 small">
-                    <i class="fas fa-shield-alt me-1"></i> Your order will be verified by admin after payment confirmation.
+
+                <div class="bg-light rounded-3 p-3 small text-secondary">
+                    <div class="d-flex align-items-start gap-2 mb-2">
+                        <i class="fas fa-shield-alt text-success mt-1"></i>
+                        <span>Your payment is verified by our team before farm dispatch.</span>
+                    </div>
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="fas fa-undo-alt text-success mt-1"></i>
+                        <span>You can cancel pending orders anytime from Order History.</span>
+                    </div>
                 </div>
             </div>
         </div>

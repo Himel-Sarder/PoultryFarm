@@ -1,32 +1,130 @@
 {% extends 'base.html' %}
-{% block title %}Login{% endblock %}
+{% block title %}Sign In | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-shell {
+        border-radius: 24px;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid rgba(159, 18, 57, 0.12);
+        box-shadow: 0 20px 50px rgba(107, 15, 38, 0.14);
+    }
+    .auth-brand-panel {
+        background: radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.22), transparent 45%),
+                    linear-gradient(145deg, #6b0f26 0%, #9f1239 58%, #be123c 100%);
+        color: #ffffff;
+    }
+    .auth-feature-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.9);
+    }
+    .auth-feature-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #fcd34d;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-5">
     <div class="row justify-content-center">
-        <div class="col-md-5">
-            <div class="card shadow border-0 rounded-4">
-                <div class="card-body p-5">
-                    <div class="text-center mb-4">
-                        <span style="font-size:3rem">🌾</span>
-                        <h3 class="fw-bold mt-2">Welcome Back</h3>
-                        <p class="text-muted">Sign in to your account</p>
+        <div class="col-lg-9 col-xl-8">
+            <div class="auth-shell row g-0">
+                <!-- Left Brand Panel -->
+                <div class="col-md-5 auth-brand-panel p-4 p-lg-5 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-inline-flex align-items-center gap-2 bg-white bg-opacity-15 rounded-pill px-3 py-1 small fw-semibold text-warning mb-4">
+                            <i class="fas fa-feather-alt"></i>
+                            <span>PoultryFarm BD</span>
+                        </div>
+                        <h3 class="fw-bold mb-3 lh-sm">Fresh Poultry Direct From Verified Farms</h3>
+                        <p class="small text-white-50 mb-4">
+                            Sign in to track orders, chat with verified farmers, and shop fresh Desi Murgi, Farm Eggs, and Sonali Chicken.
+                        </p>
                     </div>
+                    <div class="d-flex flex-column gap-3">
+                        <div class="auth-feature-item">
+                            <span class="auth-feature-icon"><i class="fas fa-shield-alt"></i></span>
+                            <span>100% Verified &amp; Halal Certified</span>
+                        </div>
+                        <div class="auth-feature-item">
+                            <span class="auth-feature-icon"><i class="fas fa-mobile-alt"></i></span>
+                            <span>Easy bKash &amp; Nagad Checkout</span>
+                        </div>
+                        <div class="auth-feature-item">
+                            <span class="auth-feature-icon"><i class="fas fa-robot"></i></span>
+                            <span>24/7 AI Poultry Assistant</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Login Form -->
+                <div class="col-md-7 p-4 p-lg-5 bg-white">
+                    <div class="mb-4">
+                        <h3 class="fw-bold text-dark mb-1">Welcome Back</h3>
+                        <p class="text-secondary small mb-0">Enter your credentials to access your account</p>
+                    </div>
+
                     <form method="post">
                         {% csrf_token %}
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Email Address</label>
-                            <input type="email" name="username" class="form-control" placeholder="Email Address" required>
+                            <label class="form-label fw-semibold small text-dark">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-envelope text-success"></i></span>
+                                <input type="email" name="username" class="form-control" placeholder="you@example.com" required autofocus>
+                            </div>
                         </div>
+
                         <div class="mb-4">
-                            <label class="form-label fw-semibold">Password</label>
-                            <input type="password" name="password" class="form-control" placeholder="Password" required>
+                            <label class="form-label fw-semibold small text-dark">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-lock text-success"></i></span>
+                                <input type="password" name="password" id="login-password" class="form-control" placeholder="Enter your password" required>
+                                <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('login-password', this)" title="Show/Hide password">
+                                    <i class="far fa-eye"></i>
+                                </button>
+                            </div>
                         </div>
-                        <button type="submit" class="btn btn-success w-100 btn-lg">Login</button>
+
+                        <button type="submit" class="btn btn-brand w-100 btn-lg py-2 shadow-sm">
+                            <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                        </button>
                     </form>
-                    <p class="text-center mt-3 mb-0">Don't have an account? <a href="{% url 'accounts:register' %}">Register</a></p>
+
+                    <div class="text-center mt-4 pt-3 border-top">
+                        <span class="text-secondary small">New to PoultryFarm?</span>
+                        <a href="{% url 'accounts:register' %}" class="fw-bold text-success text-decoration-none small ms-1">Create an account &rarr;</a>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePwd(id, btn) {
+    const input = document.getElementById(id);
+    const icon = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+}
+</script>
 {% endblock %}

@@ -1,16 +1,26 @@
+databases:
+  - name: poultry_farm_db
+    databaseName: poultry_farm_db
+    user: poultry_farm_user
+    plan: free
+
 services:
   - type: web
-    name: poultry_farm
-    env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn poultry_farm.wsgi:application
+    name: poultry-farm
+    runtime: python
+    plan: free
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn poultry_farm.wsgi:application"
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: poultry_farm.settings
+      - key: PYTHON_VERSION
+        value: "3.12.4"
+      - key: DEBUG
+        value: "False"
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         fromDatabase:
           name: poultry_farm_db
           property: connectionString
-    staticPublishPath: staticfiles

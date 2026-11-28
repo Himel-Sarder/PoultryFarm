@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none">
+  <!-- Subtle organic farm & poultry geometric pattern -->
+  <g stroke="#14533c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Minimalist egg motif -->
+    <path d="M30 16c-5 0-9 7-9 13a9 9 0 0 0 18 0c0-6-4-13-9-13z"/>
+    <!-- Minimalist leaf / sprout motif -->
+    <path d="M90 22c6-6 14-6 14-6s0 8-6 14-14 6-14 6 0-8 6-14z"/>
+    <path d="M84 36l12-12"/>
+    <!-- Minimalist wheat / feather accent -->
+    <path d="M24 88c0-7 6-13 13-13"/>
+    <path d="M29 93c0-7 6-13 13-13"/>
+    <circle cx="20" cy="96" r="1.5" fill="#14533c"/>
+    <!-- Minimalist farm diamond / seed -->
+    <path d="M90 78l7 10-7 10-7-10 7-10z"/>
+    <circle cx="60" cy="58" r="2" fill="#14533c"/>
+  </g>
+</svg>

@@ -2,7 +2,10 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
+from django.db.models import Q
 from .models import FarmPost, PostLike, PostComment
+from farms.models import FarmProfile
+from products.models import Product
 
 
 @login_required
@@ -15,9 +18,12 @@ def create_post_view(request):
         image = request.FILES.get('image')
         if content:
             FarmPost.objects.create(seller=request.user, content=content, image=image)
-            messages.success(request, 'Post created.')
+            messages.success(request, 'Post published to the Community Farm Feed!')
         else:
             messages.error(request, 'Post content cannot be empty.')
+    next_url = request.POST.get('next')
+    if next_url:
+        return redirect(next_url)
     return redirect('farms:my_farm')
 
 
@@ -26,6 +32,9 @@ def delete_post_view(request, pk):
     post = get_object_or_404(FarmPost, pk=pk, seller=request.user)
     post.delete()
     messages.success(request, 'Post deleted.')
+    next_url = request.POST.get('next')
+    if next_url:
+        return redirect(next_url)
     return redirect('farms:my_farm')
 
 
@@ -59,5 +68,29 @@ def add_comment_view(request, pk):
 
 
 def feed_view(request):
-    posts = FarmPost.objects.select_related('seller__farm_profile').all()
-    return render(request, 'social/feed.html', {'posts': posts})
+    posts = FarmPost.objects.select_related('seller', 'seller__farm_profile').prefetch_related('comments__user', 'likes').all()
+    query = request.GET.get('q', '').strip()
+    farm_id = request.GET.get('farm', '').strip()
+    if query:
+        posts = posts.filter(
+            Q(content__icontains=query) |
+            Q(seller__full_name__icontains=query) |
+            Q(seller__farm_profile__farm_name__icontains=query)
+        )
+    selected_farm = None
+    if farm_id.isdigit():
+        selected_farm = FarmProfile.objects.filter(pk=int(farm_id)).first()
+        if selected_farm:
+            posts = posts.filter(seller=selected_farm.seller)
+
+    verified_farms = FarmProfile.objects.filter(is_verified=True).select_related('seller')[:5]
+    fresh_products = Product.objects.filter(is_available=True, quantity__gt=0).select_related('seller__farm_profile')[:4]
+    total_posts = FarmPost.objects.count()
+    return render(request, 'social/feed.html', {
+        'posts': posts,
+        'query': query,
+        'selected_farm': selected_farm,
+        'verified_farms': verified_farms,
+        'fresh_products': fresh_products,
+        'total_posts': total_posts,
+    })

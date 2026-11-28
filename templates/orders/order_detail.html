@@ -1,137 +1,297 @@
 {% extends 'base.html' %}
-{% block title %}Order #{{ order.pk }}{% endblock %}
+{% block title %}Order #{{ order.pk }} | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .order-hero {
+        background: radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.18), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 60%, #be123c 100%);
+        border-radius: 22px;
+        color: #ffffff;
+    }
+    .track-step {
+        flex: 1;
+        text-align: center;
+        position: relative;
+    }
+    .track-step:not(:first-child)::before {
+        content: "";
+        position: absolute;
+        top: 18px;
+        left: -50%;
+        width: 100%;
+        height: 3px;
+        background: #e2e8f0;
+        z-index: 1;
+    }
+    .track-step.done:not(:first-child)::before {
+        background: var(--brand-primary);
+    }
+    .track-dot {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        margin-bottom: 0.45rem;
+        background: #f1f5f9;
+        color: #94a3b8;
+        border: 2px solid #e2e8f0;
+        position: relative;
+        z-index: 2;
+    }
+    .track-step.done .track-dot {
+        background: var(--brand-primary);
+        color: #ffffff;
+        border-color: var(--brand-primary);
+        box-shadow: 0 4px 12px rgba(159, 18, 57, 0.28);
+    }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+        font-size: 0.9rem;
+    }
+    .info-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+    @media print {
+        nav, footer, .ai-fab, .no-print { display: none !important; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="fw-bold mb-0"><i class="fas fa-receipt me-2 text-success"></i>Order #{{ order.pk }}</h4>
-        <a href="{% url 'orders:order_list' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back to Orders</a>
+    <!-- Hero Header -->
+    <div class="order-hero p-4 p-lg-5 mb-4 shadow-sm">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-white bg-opacity-15 text-warning rounded-pill px-3 py-1">
+                        <i class="fas fa-receipt me-1"></i>Order Receipt
+                    </span>
+                    <span class="badge rounded-pill px-3 py-1 bg-{% if order.status == 'delivered' %}success{% elif order.status == 'cancelled' %}danger{% elif order.status == 'processing' %}info text-dark{% else %}warning text-dark{% endif %}">
+                        {{ order.get_status_display }}
+                    </span>
+                </div>
+                <h2 class="fw-bold mb-1">Order #{{ order.pk }}</h2>
+                <p class="text-white-50 small mb-0">
+                    Placed on {{ order.created_at|date:"M d, Y" }} at {{ order.created_at|date:"H:i" }}
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2 no-print">
+                <a href="{% url 'orders:order_pdf' order.pk %}" class="btn btn-outline-light-custom px-3">
+                    <i class="fas fa-file-pdf me-1"></i>Download PDF
+                </a>
+                <a href="{% url 'orders:order_list' %}" class="btn btn-warning-custom px-4">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Orders
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Progress Tracker -->
+    <div class="surface-card p-4 mb-4">
+        {% if order.status == 'cancelled' %}
+        <div class="d-flex align-items-center gap-3 text-danger">
+            <div class="rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center" style="width:44px;height:44px;flex-shrink:0;">
+                <i class="fas fa-times-circle fs-5"></i>
+            </div>
+            <div>
+                <div class="fw-bold">Order Cancelled</div>
+                <div class="small text-secondary">This order has been cancelled and item stock has been restored.</div>
+            </div>
+        </div>
+        {% else %}
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="track-step done">
+                <div class="track-dot"><i class="fas fa-check"></i></div>
+                <div class="small fw-bold text-dark">Order Placed</div>
+                <div class="text-muted" style="font-size:0.74rem;">{{ order.created_at|date:"M d" }}</div>
+            </div>
+            <div class="track-step {% if order.status == 'processing' or order.status == 'delivered' %}done{% endif %}">
+                <div class="track-dot"><i class="fas fa-box"></i></div>
+                <div class="small fw-bold text-dark">Processing</div>
+                <div class="text-muted" style="font-size:0.74rem;">Preparing farm order</div>
+            </div>
+            <div class="track-step {% if order.status == 'delivered' %}done{% endif %}">
+                <div class="track-dot"><i class="fas fa-truck"></i></div>
+                <div class="small fw-bold text-dark">Delivered</div>
+                <div class="text-muted" style="font-size:0.74rem;">Completed</div>
+            </div>
+        </div>
+        {% endif %}
     </div>
 
     <div class="row g-4">
+        <!-- Left: Items & Actions -->
         <div class="col-lg-8">
-            <!-- Order Items -->
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-header bg-white border-0 pt-4 px-4">
-                    <h6 class="fw-bold mb-0">Order Items</h6>
-                </div>
-                <div class="card-body px-4">
-                    {% for item in order.items.all %}
-                    <div class="d-flex align-items-center gap-3 py-2 border-bottom">
-                        {% if item.product and item.product.get_primary_image %}
-                        <img src="{{ item.product.get_primary_image.image.url }}" width="60" height="60" class="rounded" style="object-fit:cover">
-                        {% else %}
-                        <div class="rounded bg-light d-flex align-items-center justify-content-center" style="width:60px;height:60px;font-size:1.8rem">🍗</div>
-                        {% endif %}
-                        <div class="flex-grow-1">
-                            <div class="fw-semibold">{{ item.product_name }}</div>
-                            <small class="text-muted">৳{{ item.product_price }} × {{ item.quantity }}</small>
-                        </div>
-                        <span class="fw-bold text-success">৳{{ item.subtotal }}</span>
-                    </div>
-                    {% endfor %}
-                    <div class="d-flex justify-content-between mt-3">
-                        <span>Subtotal</span><span>৳{{ order.subtotal }}</span>
-                    </div>
-                    {% if order.discount_amount %}
-                    <div class="d-flex justify-content-between text-success">
-                        <span>Discount ({{ order.coupon_code }})</span><span>-৳{{ order.discount_amount }}</span>
+            <div class="surface-card p-4 mb-4">
+                <h5 class="fw-bold text-dark mb-3 pb-2 border-bottom">
+                    <i class="fas fa-shopping-basket me-2 text-success"></i>Order Items ({{ order.items.count }})
+                </h5>
+
+                {% for item in order.items.all %}
+                <div class="d-flex align-items-center gap-3 py-3 border-bottom">
+                    {% if item.product and item.product.get_primary_image %}
+                    <img src="{{ item.product.get_primary_image.image.url }}" width="64" height="64" class="rounded-3 border" style="object-fit:cover;flex-shrink:0;" alt="{{ item.product_name }}">
+                    {% else %}
+                    <div class="rounded-3 img-placeholder" style="width:64px;height:64px;flex-shrink:0;">
+                        <i class="fas fa-drumstick-bite fa-lg text-success"></i>
                     </div>
                     {% endif %}
-                    <div class="d-flex justify-content-between fw-bold fs-5 mt-2 border-top pt-2">
-                        <span>Total</span><span class="text-success">৳{{ order.total_amount }}</span>
+                    <div class="flex-grow-1 min-w-0">
+                        {% if item.product %}
+                        <a href="{% url 'products:product_detail' item.product.pk %}" class="fw-bold text-dark text-decoration-none d-block text-truncate">{{ item.product_name }}</a>
+                        {% else %}
+                        <div class="fw-bold text-dark">{{ item.product_name }}</div>
+                        {% endif %}
+                        <small class="text-secondary">৳{{ item.product_price }} &times; {{ item.quantity }}</small>
+                    </div>
+                    <span class="fw-bold text-success fs-6">৳{{ item.subtotal }}</span>
+                </div>
+                {% endfor %}
+
+                <div class="pt-3">
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-secondary">Subtotal</span>
+                        <span class="fw-semibold text-dark">৳{{ order.subtotal }}</span>
+                    </div>
+                    {% if order.discount_amount %}
+                    <div class="d-flex justify-content-between mb-2 small text-success">
+                        <span>Discount {% if order.coupon_code %}({{ order.coupon_code }}){% endif %}</span>
+                        <span class="fw-semibold">-৳{{ order.discount_amount }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex justify-content-between align-items-center fw-bold fs-4 mt-3 pt-3 border-top">
+                        <span class="text-dark">Total</span>
+                        <span class="text-success">৳{{ order.total_amount }}</span>
                     </div>
                 </div>
             </div>
 
             <!-- Seller Actions -->
             {% if user.is_seller %}
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body p-4">
-                    <h6 class="fw-bold mb-3">Update Order Status</h6>
-                    <form method="post" action="{% url 'orders:update_status' order.pk %}">
-                        {% csrf_token %}
-                        <div class="d-flex gap-2 flex-wrap">
-                            {% if order.status == 'pending' %}
-                            <button name="status" value="processing" class="btn btn-info">Mark Processing</button>
-                            <button name="status" value="cancelled" class="btn btn-danger" onclick="return confirm('Cancel this order?')">Cancel Order</button>
-                            {% elif order.status == 'processing' %}
-                            <button name="status" value="delivered" class="btn btn-success">Mark Delivered</button>
-                            <button name="status" value="cancelled" class="btn btn-danger" onclick="return confirm('Cancel this order?')">Cancel Order</button>
-                            {% endif %}
-                        </div>
-                    </form>
-                    {% if order.status == 'delivered' or order.status == 'cancelled' %}
-                    <p class="text-muted mb-0">Order is {{ order.get_status_display }}. No further actions available.</p>
-                    {% endif %}
-                </div>
+            <div class="surface-card p-4 mb-4 no-print">
+                <h6 class="fw-bold text-dark mb-3"><i class="fas fa-tasks me-2 text-success"></i>Update Order Status</h6>
+                <form method="post" action="{% url 'orders:update_status' order.pk %}">
+                    {% csrf_token %}
+                    <div class="d-flex gap-2 flex-wrap">
+                        {% if order.status == 'pending' %}
+                        <button name="status" value="processing" class="btn btn-brand px-4">Mark Processing</button>
+                        <button name="status" value="cancelled" class="btn btn-outline-danger px-4" onclick="return confirm('Cancel this order?')">Cancel Order</button>
+                        {% elif order.status == 'processing' %}
+                        <button name="status" value="delivered" class="btn btn-brand px-4">Mark Delivered</button>
+                        <button name="status" value="cancelled" class="btn btn-outline-danger px-4" onclick="return confirm('Cancel this order?')">Cancel Order</button>
+                        {% endif %}
+                    </div>
+                </form>
+                {% if order.status == 'delivered' or order.status == 'cancelled' %}
+                <p class="text-secondary small mb-0">Order is {{ order.get_status_display }}. No further status updates required.</p>
+                {% endif %}
             </div>
             {% endif %}
 
-            <!-- Buyer Cancel -->
-            {% if user.is_buyer and order.can_cancel %}
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body p-4">
-                    <h6 class="fw-bold mb-2">Cancel Order</h6>
-                    <p class="text-muted small mb-3">You can cancel this order since it's still pending.</p>
-                    <form method="post" action="{% url 'orders:cancel_order' order.pk %}">
+            <!-- Buyer Actions -->
+            {% if user.is_buyer %}
+            <div class="surface-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3 no-print">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">Need help with this order?</h6>
+                    <p class="text-secondary small mb-0">
+                        {% if order.can_cancel %}
+                        Message the farm directly or cancel while the order is still pending.
+                        {% else %}
+                        Contact the farm directly if you have questions about delivery.
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="{% url 'chat:chat_detail' order.seller.pk %}" class="btn btn-outline-success rounded-pill px-3">
+                        <i class="fas fa-comment-dots me-1"></i>Message Farm
+                    </a>
+                    {% if order.can_cancel %}
+                    <form method="post" action="{% url 'orders:cancel_order' order.pk %}" onsubmit="return confirm('Are you sure you want to cancel Order #{{ order.pk }}?')">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to cancel this order?')">
+                        <button type="submit" class="btn btn-danger rounded-pill px-3">
                             <i class="fas fa-times me-1"></i>Cancel Order
                         </button>
                     </form>
+                    {% endif %}
                 </div>
             </div>
             {% endif %}
         </div>
 
+        <!-- Right: Payment & Delivery Sidebar -->
         <div class="col-lg-4">
-            <!-- Order Info -->
-            <div class="card border-0 shadow-sm rounded-4 mb-3">
-                <div class="card-body p-4">
-                    <h6 class="fw-bold mb-3">Order Information</h6>
-                    <div class="mb-2">
-                        <small class="text-muted d-block">Status</small>
-                        <span class="badge bg-{% if order.status == 'pending' %}warning{% elif order.status == 'processing' %}info{% elif order.status == 'delivered' %}success{% else %}danger{% endif %} fs-6">
-                            {{ order.get_status_display }}
-                        </span>
-                    </div>
-                    <div class="mb-2">
-                        <small class="text-muted d-block">Order Date</small>
-                        <span>{{ order.created_at|date:"M d, Y H:i" }}</span>
-                    </div>
-                    <div class="mb-2">
-                        <small class="text-muted d-block">Payment Method</small>
-                        <span class="fw-semibold">{{ order.get_payment_method_display }}</span>
-                    </div>
-                    <div class="mb-2">
-                        <small class="text-muted d-block">Transaction ID</small>
-                        <span class="font-monospace">{{ order.transaction_id }}</span>
-                    </div>
-                    <div class="mb-2">
-                        <small class="text-muted d-block">Payment Verified</small>
-                        {% if order.payment_verified %}
-                        <span class="text-success"><i class="fas fa-check-circle me-1"></i>Verified</span>
+            <!-- Payment & Order Info -->
+            <div class="surface-card p-4 mb-4">
+                <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom">
+                    <i class="fas fa-credit-card me-2 text-success"></i>Payment &amp; Order Info
+                </h6>
+                <div class="info-row">
+                    <span class="text-secondary">Order Status</span>
+                    <span class="badge rounded-pill bg-{% if order.status == 'delivered' %}success{% elif order.status == 'cancelled' %}danger{% elif order.status == 'processing' %}info text-dark{% else %}warning text-dark{% endif %} px-3">
+                        {{ order.get_status_display }}
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Order Date</span>
+                    <span class="fw-semibold text-dark">{{ order.created_at|date:"M d, Y H:i" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Payment Method</span>
+                    <span class="d-inline-flex align-items-center gap-2 fw-semibold text-dark">
+                        {% if order.payment_method == 'bkash' %}
+                        <img src="https://i.postimg.cc/SNjGSNBc/vecteezy-bkash-logo-mobile-banking-app-icon-transparent-background-68764270.png" alt="bKash" style="height:18px;width:auto;">
                         {% else %}
-                        <span class="text-warning"><i class="fas fa-clock me-1"></i>Pending Verification</span>
+                        <img src="https://i.postimg.cc/nLK4Rsmt/nagad-com-bd-logo.png" alt="Nagad" style="height:16px;width:auto;">
                         {% endif %}
-                    </div>
+                        {{ order.get_payment_method_display }}
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Transaction ID</span>
+                    <span class="font-monospace fw-semibold text-dark">{{ order.transaction_id }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Verification</span>
+                    {% if order.payment_verified %}
+                    <span class="text-success fw-semibold"><i class="fas fa-check-circle me-1"></i>Verified</span>
+                    {% else %}
+                    <span class="text-warning fw-semibold"><i class="fas fa-clock me-1"></i>Pending</span>
+                    {% endif %}
                 </div>
             </div>
-            <!-- Delivery Info -->
-            <div class="card border-0 shadow-sm rounded-4 mb-3">
-                <div class="card-body p-4">
-                    <h6 class="fw-bold mb-3">Delivery Details</h6>
-                    <div class="mb-2">
-                        <small class="text-muted d-block">Buyer</small>
-                        <span>{{ order.buyer.full_name }}</span>
-                    </div>
-                    <div class="mb-2">
-                        <small class="text-muted d-block">Phone</small>
-                        <span>{{ order.phone_number }}</span>
-                    </div>
-                    <div>
-                        <small class="text-muted d-block">Address</small>
-                        <span>{{ order.delivery_address }}</span>
+
+            <!-- Delivery Details -->
+            <div class="surface-card p-4">
+                <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom">
+                    <i class="fas fa-map-marker-alt me-2 text-success"></i>Delivery Details
+                </h6>
+                <div class="mb-3">
+                    <div class="text-muted small">Recipient</div>
+                    <div class="fw-semibold text-dark">{{ order.buyer.full_name }}</div>
+                </div>
+                <div class="mb-3">
+                    <div class="text-muted small">Phone Number</div>
+                    <div class="fw-semibold text-dark">{{ order.phone_number }}</div>
+                </div>
+                <div class="mb-3">
+                    <div class="text-muted small">Delivery Address</div>
+                    <div class="fw-semibold text-dark">{{ order.delivery_address }}</div>
+                </div>
+                <div class="pt-2 border-top">
+                    <div class="text-muted small">Fulfilled By</div>
+                    <div class="fw-semibold text-success">
+                        <i class="fas fa-tractor me-1"></i>
+                        {% if order.seller.has_farm_profile %}{{ order.seller.farm_profile.farm_name }}{% else %}{{ order.seller.full_name }}{% endif %}
                     </div>
                 </div>
             </div>

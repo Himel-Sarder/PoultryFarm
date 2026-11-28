@@ -1,193 +1,112 @@
 {% extends 'base.html' %}
-{% block title %}All Farms{% endblock %}
+{% block title %}Verified Farms | PoultryFarm{% endblock %}
 
 {% block extra_css %}
 <style>
-    /* Page Header Glass Styling */
-    .farms-header {
-        background: linear-gradient(135deg, #0f3b2c 0%, #1b5e3f 100%);
-        position: relative;
-        overflow: hidden;
-        padding: 2rem 0;
-        margin-bottom: 2rem;
-        border-radius: 0 0 2rem 2rem;
+    .farms-banner {
+        background: radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.18), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 60%, #be123c 100%);
+        border-radius: 22px;
+        color: #ffffff;
     }
-    .farms-header::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
-        pointer-events: none;
-    }
-    
-    /* Farm Card Glassmorphism */
-    .farm-card-glass {
-        background: rgba(255, 255, 255, 0.96);
-        backdrop-filter: blur(4px);
-        border-radius: 1.25rem;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        transition: all 0.3s ease;
+    .farm-card-pro {
+        background: #ffffff;
+        border: 1px solid rgba(159, 18, 57, 0.1);
+        border-radius: 18px;
         overflow: hidden;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
         height: 100%;
-    }
-    .farm-card-glass:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.15);
-        border-color: rgba(27, 94, 63, 0.2);
-    }
-    
-    /* Farm Image Styling */
-    .farm-img-glass {
-        height: 200px;
-        width: 100%;
-        object-fit: cover;
-        background: linear-gradient(135deg, #e8f5e9, #c8e6d9);
-    }
-    .img-placeholder-glass {
-        height: 200px;
-        background: linear-gradient(135deg, #e8f5e9, #c8e6d9);
         display: flex;
-        align-items: center;
-        justify-content: center;
+        flex-direction: column;
     }
-    
-    /* Search Form Glass */
-    .search-container {
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(8px);
-        border-radius: 3rem;
-        padding: 0.25rem;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    .farm-card-pro:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 14px 30px rgba(107, 15, 38, 0.12);
     }
-    .search-input-glass {
-        border: none;
-        border-radius: 3rem;
-        padding: 0.7rem 1.5rem;
-        font-size: 0.95rem;
-        background: transparent;
+    .farm-img-wrap {
+        position: relative;
+        height: 195px;
+        overflow: hidden;
+        background: linear-gradient(135deg, #fff1f2, #ffe4e6);
     }
-    .search-input-glass:focus {
-        outline: none;
-        box-shadow: none;
-        background: transparent;
+    .farm-img-pro {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.35s ease;
     }
-    .search-btn-glass {
-        border-radius: 3rem;
-        padding: 0.5rem 1.8rem;
-        background: linear-gradient(135deg, #1b5e3f 0%, #2d7a55 100%);
-        border: none;
-        font-weight: 600;
-        transition: all 0.2s;
-    }
-    .search-btn-glass:hover {
-        transform: scale(0.97);
-        box-shadow: 0 4px 12px rgba(27, 94, 63, 0.3);
-    }
-    
-    /* Rating Stars */
-    .rating-star {
-        color: #f5b042;
-        font-size: 0.8rem;
-    }
-    .rating-value {
-        font-weight: 600;
-        color: #f5b042;
-    }
-    
-    /* Empty State */
-    .empty-state-glass {
-        background: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(8px);
-        border-radius: 2rem;
-        padding: 3rem;
-        text-align: center;
-    }
-    
-    /* Responsive */
-    @media (max-width: 768px) {
-        .farms-header {
-            margin-bottom: 1.5rem;
-            padding: 1.5rem 0;
-        }
-        .farm-card-glass {
-            margin-bottom: 0;
-        }
-        .search-container {
-            margin-top: 1rem;
-        }
+    .farm-card-pro:hover .farm-img-pro {
+        transform: scale(1.04);
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<!-- Glass Header Section -->
-<div class="farms-header">
-    <div class="container">
-        <div class="row align-items-center justify-content-between">
-            <div class="col-md-6 mb-3 mb-md-0">
-                <h2 class="fw-bold text-white mb-2 d-flex align-items-center gap-2">
-                    <i class="fas fa-tractor"></i>
-                    <span>Verified Farms</span>
-                </h2>
-                <p class="text-white-50 mb-0 small">Discover trusted poultry farms across Bangladesh</p>
+<div class="container py-4">
+    <!-- Unified Crimson Banner -->
+    <div class="farms-banner p-4 p-lg-5 mb-4 shadow-sm">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <span class="badge bg-white bg-opacity-15 text-warning rounded-pill px-3 py-1 mb-2">
+                    <i class="fas fa-shield-alt me-1"></i>Quality Inspected Partners
+                </span>
+                <h2 class="fw-bold mb-1">Verified Poultry Farms</h2>
+                <p class="text-white-50 small mb-0">
+                    Discover {{ farms.count }} trusted local poultry farm{{ farms.count|pluralize }} across Bangladesh.
+                </p>
             </div>
-            <div class="col-md-5">
-                <form method="GET" class="search-container d-flex">
-                    <input type="text" name="q" class="search-input-glass form-control" placeholder="Search by farm name or location..." value="{{ query }}">
-                    <button type="submit" class="btn search-btn-glass text-white">
-                        <i class="fas fa-search me-1"></i> Search
+            <div class="col-lg-5">
+                <form method="GET" class="d-flex bg-white rounded-pill p-1 shadow">
+                    <input type="text" name="q" class="form-control border-0 bg-transparent shadow-none ps-3" placeholder="Search by farm name or location..." value="{{ query }}">
+                    <button type="submit" class="btn btn-warning-custom px-4">
+                        <i class="fas fa-search me-1"></i>Search
                     </button>
                 </form>
             </div>
         </div>
     </div>
-</div>
 
-<div class="container pb-5">
+    <!-- Farms Grid -->
     <div class="row g-4">
         {% for farm in farms %}
         <div class="col-md-6 col-lg-4">
-            <div class="farm-card-glass">
-                <!-- Farm Image -->
-                {% if farm.farm_image %}
-                <img src="{{ farm.farm_image.url }}" class="farm-img-glass" alt="{{ farm.farm_name }}">
-                {% else %}
-                <div class="img-placeholder-glass">
-                    <i class="fas fa-tractor fa-3x" style="color: #2d6a4f; opacity: 0.6;"></i>
-                </div>
-                {% endif %}
-                
-                <!-- Card Body -->
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <h5 class="fw-bold mb-0 text-dark">{{ farm.farm_name }}</h5>
-                        <div class="d-flex align-items-center gap-1">
-                            <i class="fas fa-star rating-star"></i>
-                            <span class="rating-value small">{{ farm.get_rating|default:"0.0" }}</span>
-                        </div>
+            <div class="farm-card-pro">
+                <div class="farm-img-wrap">
+                    {% if farm.farm_image %}
+                    <img src="{{ farm.farm_image.url }}" class="farm-img-pro" alt="{{ farm.farm_name }}">
+                    {% else %}
+                    <div class="w-100 h-100 d-flex align-items-center justify-content-center">
+                        <i class="fas fa-tractor fa-3x text-success opacity-50"></i>
                     </div>
-                    
-                    <p class="text-muted small mb-2">
-                        <i class="fas fa-map-marker-alt me-1" style="color: #1b5e3f;"></i>
-                        {{ farm.location }}
+                    {% endif %}
+                    <span class="badge bg-success position-absolute top-0 start-0 m-3 rounded-pill px-3 py-1">
+                        <i class="fas fa-check-circle me-1"></i>Verified
+                    </span>
+                </div>
+
+                <div class="p-4 d-flex flex-column flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <h5 class="fw-bold mb-0 text-dark">{{ farm.farm_name }}</h5>
+                        <span class="badge bg-warning bg-opacity-25 text-dark rounded-pill px-2 py-1 small">
+                            <i class="fas fa-star me-1" style="color:#d97706;"></i>{{ farm.get_rating|default:"0.0" }}
+                        </span>
+                    </div>
+
+                    <p class="text-secondary small mb-2">
+                        <i class="fas fa-map-marker-alt me-1 text-success"></i>{{ farm.location }}
                     </p>
-                    
-                    <p class="text-muted small mb-3" style="line-height: 1.5;">
-                        {{ farm.description|truncatechars:85 }}
+
+                    <p class="text-muted small mb-4 lh-base">
+                        {{ farm.description|truncatechars:95 }}
                     </p>
-                    
-                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                        <div class="d-flex gap-3">
-                            <small class="text-success">
-                                <i class="fas fa-box me-1"></i>{{ farm.get_total_products }} products
-                            </small>
-                        </div>
-                        <a href="{% url 'farms:farm_detail' farm.pk %}" class="btn btn-sm px-3" style="background: #1b5e3f; color: white; border-radius: 2rem;">
-                            Visit <i class="fas fa-arrow-right ms-1"></i>
+
+                    <div class="d-flex justify-content-between align-items-center mt-auto pt-3 border-top">
+                        <small class="text-success fw-semibold">
+                            <i class="fas fa-box me-1"></i>{{ farm.get_total_products }} product{{ farm.get_total_products|pluralize }}
+                        </small>
+                        <a href="{% url 'farms:farm_detail' farm.pk %}" class="btn btn-brand btn-sm rounded-pill px-3">
+                            Visit Farm <i class="fas fa-arrow-right ms-1"></i>
                         </a>
                     </div>
                 </div>
@@ -195,8 +114,8 @@
         </div>
         {% empty %}
         <div class="col-12">
-            <div class="empty-state-glass">
-                <i class="fas fa-tractor fa-4x mb-3" style="color: #9ca3af;"></i>
+            <div class="surface-card text-center py-5 px-4">
+                <i class="fas fa-tractor fa-3x text-muted opacity-50 mb-3"></i>
                 <h5 class="fw-bold text-muted mb-2">No farms found</h5>
                 <p class="text-muted small mb-3">
                     {% if query %}
@@ -207,7 +126,7 @@
                 </p>
                 {% if query %}
                 <a href="{% url 'farms:farm_list' %}" class="btn btn-outline-success px-4 rounded-pill">
-                    <i class="fas fa-times me-1"></i> Clear Search
+                    <i class="fas fa-times me-1"></i>Clear Search
                 </a>
                 {% endif %}
             </div>

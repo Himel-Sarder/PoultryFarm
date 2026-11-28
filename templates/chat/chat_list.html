@@ -1,47 +1,130 @@
 {% extends 'base.html' %}
-{% block title %}Messages{% endblock %}
+{% block title %}Messages | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .messages-banner {
+        background: radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.18), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 60%, #be123c 100%);
+        border-radius: 22px;
+        color: #ffffff;
+    }
+    .chat-conv-row {
+        transition: background 0.18s ease;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .chat-conv-row:last-child {
+        border-bottom: none;
+    }
+    .chat-conv-row:hover {
+        background: #fff1f2;
+    }
+    .chat-conv-row.unread {
+        background: #fff5f6;
+        border-left: 4px solid var(--brand-primary);
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
     <div class="row justify-content-center">
-        <div class="col-lg-7">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="fw-bold mb-0"><i class="fas fa-comments me-2 text-success"></i>Messages</h4>
-                <a href="{% url 'chat:ai_chat' %}" class="btn btn-outline-success btn-sm"><i class="fas fa-robot me-1"></i>AI Assistant</a>
+        <div class="col-lg-9">
+            <!-- Header Banner -->
+            <div class="messages-banner p-4 p-lg-5 mb-4 shadow-sm">
+                <div class="row align-items-center g-3">
+                    <div class="col-md-7">
+                        <span class="badge bg-white bg-opacity-15 text-warning rounded-pill px-3 py-1 mb-2">
+                            <i class="fas fa-comments me-1"></i>Direct Messaging
+                        </span>
+                        <h2 class="fw-bold mb-1">Messages</h2>
+                        <p class="text-white-50 small mb-0">
+                            {{ conversations|length }} active conversation{{ conversations|length|pluralize }} with farmers and buyers.
+                        </p>
+                    </div>
+                    <div class="col-md-5 text-md-end">
+                        <a href="{% url 'chat:ai_chat' %}" class="btn btn-warning-custom px-4">
+                            <i class="fas fa-robot me-2"></i>Ask AI Assistant
+                        </a>
+                    </div>
+                </div>
             </div>
-            <div class="card border-0 shadow-sm rounded-4">
+
+            <!-- Conversations Card -->
+            <div class="surface-card overflow-hidden">
                 {% if conversations %}
-                {% for conv in conversations %}
-                <a href="{% url 'chat:chat_detail' conv.contact.pk %}" class="text-decoration-none">
-                    <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom {% if conv.unread %}bg-light{% endif %} chat-conv-item" style="transition:background 0.2s">
-                        {% if conv.contact.profile_image %}
-                        <img src="{{ conv.contact.profile_image.url }}" class="rounded-circle" width="48" height="48" style="object-fit:cover;flex-shrink:0">
-                        {% else %}
-                        <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:48px;height:48px;flex-shrink:0;font-size:1.2rem">{{ conv.contact.full_name|first|upper }}</div>
-                        {% endif %}
-                        <div class="flex-grow-1 overflow-hidden">
-                            <div class="d-flex justify-content-between">
-                                <span class="fw-semibold text-dark">{{ conv.contact.full_name }}</span>
-                                {% if conv.last_message %}<small class="text-muted">{{ conv.last_message.created_at|date:"M d" }}</small>{% endif %}
+                <div class="p-3 border-bottom bg-light bg-opacity-50">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" id="conv-search" class="form-control border-start-0" placeholder="Filter conversations by name or farm..." oninput="filterConversations(this.value)">
+                    </div>
+                </div>
+                <div id="conv-list">
+                    {% for conv in conversations %}
+                    <a href="{% url 'chat:chat_detail' conv.contact.pk %}" class="text-decoration-none d-block conv-item" data-name="{{ conv.contact.full_name|lower }} {% if conv.contact.has_farm_profile %}{{ conv.contact.farm_profile.farm_name|lower }}{% endif %}">
+                        <div class="d-flex align-items-center gap-3 px-4 py-3 chat-conv-row {% if conv.unread %}unread{% endif %}">
+                            {% if conv.contact.profile_image %}
+                            <img src="{{ conv.contact.profile_image.url }}" class="rounded-circle border" width="50" height="50" style="object-fit:cover;flex-shrink:0;" alt="{{ conv.contact.full_name }}">
+                            {% else %}
+                            <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center fw-bold" style="width:50px;height:50px;flex-shrink:0;font-size:1.2rem;">
+                                {{ conv.contact.full_name|first|upper }}
                             </div>
-                            {% if conv.last_message %}
-                            <div class="text-muted small text-truncate">{{ conv.last_message.message }}</div>
+                            {% endif %}
+
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div class="d-flex align-items-center gap-2 min-w-0">
+                                        <span class="fw-bold text-dark text-truncate">{{ conv.contact.full_name }}</span>
+                                        {% if conv.contact.is_seller and conv.contact.has_farm_profile %}
+                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill d-none d-sm-inline-block" style="font-size:0.7rem;">
+                                            {{ conv.contact.farm_profile.farm_name }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    {% if conv.last_message %}
+                                    <small class="text-muted flex-shrink-0 ms-2">{{ conv.last_message.created_at|timesince }} ago</small>
+                                    {% endif %}
+                                </div>
+                                {% if conv.last_message %}
+                                <div class="text-secondary small text-truncate">
+                                    {% if conv.last_message.sender == user %}<span class="text-muted">You: </span>{% endif %}{{ conv.last_message.message }}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            {% if conv.unread %}
+                            <span class="badge bg-success rounded-pill px-2 py-1">{{ conv.unread }}</span>
+                            {% else %}
+                            <i class="fas fa-chevron-right text-muted small"></i>
                             {% endif %}
                         </div>
-                        {% if conv.unread %}
-                        <span class="badge bg-success rounded-pill">{{ conv.unread }}</span>
-                        {% endif %}
-                    </div>
-                </a>
-                {% endfor %}
+                    </a>
+                    {% endfor %}
+                </div>
                 {% else %}
-                <div class="text-center py-5">
-                    <i class="fas fa-comments fa-3x text-muted mb-3"></i>
-                    <p class="text-muted">No conversations yet.</p>
-                    {% if user.is_buyer %}<a href="{% url 'farms:farm_list' %}" class="btn btn-success btn-sm">Browse Farms to Chat</a>{% endif %}
+                <div class="text-center py-5 px-4">
+                    <i class="fas fa-comments fa-3x text-muted opacity-50 mb-3"></i>
+                    <h5 class="fw-bold text-dark">No conversations yet</h5>
+                    <p class="text-secondary small mb-4">Start a conversation with a verified farm directly from their farm or product page.</p>
+                    {% if user.is_buyer %}
+                    <a href="{% url 'farms:farm_list' %}" class="btn btn-brand rounded-pill px-4">Browse Farms to Chat</a>
+                    {% endif %}
                 </div>
                 {% endif %}
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterConversations(query) {
+    const q = query.trim().toLowerCase();
+    document.querySelectorAll('.conv-item').forEach(item => {
+        const text = item.getAttribute('data-name') || '';
+        item.style.display = text.includes(q) ? '' : 'none';
+    });
+}
+</script>
 {% endblock %}

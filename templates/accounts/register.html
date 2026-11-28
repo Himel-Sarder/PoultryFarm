@@ -1,50 +1,128 @@
 {% extends 'base.html' %}
-{% block title %}Register{% endblock %}
+{% block title %}Create Account | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-shell {
+        border-radius: 24px;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid rgba(159, 18, 57, 0.12);
+        box-shadow: 0 20px 50px rgba(107, 15, 38, 0.14);
+    }
+    .auth-brand-panel {
+        background: radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.22), transparent 45%),
+                    linear-gradient(145deg, #6b0f26 0%, #9f1239 58%, #be123c 100%);
+        color: #ffffff;
+    }
+    .auth-feature-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.9);
+    }
+    .auth-feature-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #fcd34d;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-5">
     <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card shadow border-0 rounded-4">
-                <div class="card-body p-5">
-                    <div class="text-center mb-4">
-                        <span style="font-size:3rem">🐔</span>
-                        <h3 class="fw-bold mt-2">Create Account</h3>
-                        <p class="text-muted">Join Bangladesh's trusted poultry marketplace</p>
+        <div class="col-lg-10 col-xl-9">
+            <div class="auth-shell row g-0">
+                <!-- Left Brand Panel -->
+                <div class="col-md-5 auth-brand-panel p-4 p-lg-5 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-inline-flex align-items-center gap-2 bg-white bg-opacity-15 rounded-pill px-3 py-1 small fw-semibold text-warning mb-4">
+                            <i class="fas fa-user-plus"></i>
+                            <span>Join Our Marketplace</span>
+                        </div>
+                        <h3 class="fw-bold mb-3 lh-sm">Start Buying or Selling Farm-Fresh Poultry</h3>
+                        <p class="small text-white-50 mb-4">
+                            Create a free Buyer account to order fresh poultry, or register as a Seller to showcase your verified farm across Bangladesh.
+                        </p>
                     </div>
+                    <div class="d-flex flex-column gap-3">
+                        <div class="auth-feature-item">
+                            <span class="auth-feature-icon"><i class="fas fa-shopping-bag"></i></span>
+                            <span>Buyers: Fast cart &amp; PDF invoices</span>
+                        </div>
+                        <div class="auth-feature-item">
+                            <span class="auth-feature-icon"><i class="fas fa-tractor"></i></span>
+                            <span>Sellers: Dedicated farm storefront</span>
+                        </div>
+                        <div class="auth-feature-item">
+                            <span class="auth-feature-icon"><i class="fas fa-comments"></i></span>
+                            <span>Direct farmer-to-buyer chat</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Register Form -->
+                <div class="col-md-7 p-4 p-lg-5 bg-white">
+                    <div class="mb-4">
+                        <h3 class="fw-bold text-dark mb-1">Create Your Account</h3>
+                        <p class="text-secondary small mb-0">Fill in your details below to get started</p>
+                    </div>
+
                     <form method="post">
                         {% csrf_token %}
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Full Name</label>
-                            {{ form.full_name }}
-                            {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold small text-dark">Full Name *</label>
+                                {{ form.full_name }}
+                                {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold small text-dark">Phone Number *</label>
+                                {{ form.phone_number }}
+                                {% if form.phone_number.errors %}<div class="text-danger small mt-1">{{ form.phone_number.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small text-dark">Email Address *</label>
+                                {{ form.email }}
+                                {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small text-dark">Account Type *</label>
+                                {{ form.user_type }}
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold small text-dark">Password *</label>
+                                {{ form.password }}
+                                {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>{% endif %}
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold small text-dark">Confirm Password *</label>
+                                {{ form.confirm_password }}
+                                {% if form.confirm_password.errors %}<div class="text-danger small mt-1">{{ form.confirm_password.errors.0 }}</div>{% endif %}
+                            </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Email Address</label>
-                            {{ form.email }}
-                            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Phone Number</label>
-                            {{ form.phone_number }}
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">I am a</label>
-                            {{ form.user_type }}
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Password</label>
-                            {{ form.password }}
-                        </div>
-                        <div class="mb-4">
-                            <label class="form-label fw-semibold">Confirm Password</label>
-                            {{ form.confirm_password }}
-                        </div>
+
                         {% if form.non_field_errors %}
-                        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                        <div class="alert alert-danger alert-custom small mt-3 mb-0">{{ form.non_field_errors.0 }}</div>
                         {% endif %}
-                        <button type="submit" class="btn btn-success w-100 btn-lg">Create Account</button>
+
+                        <button type="submit" class="btn btn-brand w-100 btn-lg py-2 mt-4 shadow-sm">
+                            <i class="fas fa-check-circle me-2"></i>Create Account
+                        </button>
                     </form>
-                    <p class="text-center mt-3 mb-0">Already have an account? <a href="{% url 'accounts:login' %}">Login</a></p>
+
+                    <div class="text-center mt-4 pt-3 border-top">
+                        <span class="text-secondary small">Already have an account?</span>
+                        <a href="{% url 'accounts:login' %}" class="fw-bold text-success text-decoration-none small ms-1">Sign in &rarr;</a>
+                    </div>
                 </div>
             </div>
         </div>

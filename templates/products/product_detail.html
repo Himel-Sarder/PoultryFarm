@@ -1,148 +1,291 @@
 {% extends 'base.html' %}
-{% block title %}{{ product.name }}{% endblock %}
+{% block title %}{{ product.name }} | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-gallery-main {
+        width: 100%;
+        height: 390px;
+        object-fit: cover;
+        border-radius: 16px;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .detail-thumb {
+        width: 72px;
+        height: 72px;
+        object-fit: cover;
+        border-radius: 10px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: border-color 0.2s, transform 0.2s;
+    }
+    .detail-thumb:hover,
+    .detail-thumb.active {
+        border-color: var(--brand-primary);
+        transform: translateY(-2px);
+    }
+    .price-box {
+        background: var(--brand-light);
+        border: 1px solid rgba(159, 18, 57, 0.16);
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+    }
+    .spec-tile {
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        border-radius: 12px;
+        padding: 0.7rem 0.9rem;
+    }
+    .trust-pill {
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        border-radius: 10px;
+        padding: 0.55rem 0.85rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #334155;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
     <!-- Breadcrumb -->
-    <nav aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
-            <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}">Products</a></li>
-            <li class="breadcrumb-item active">{{ product.name }}</li>
+    <nav aria-label="breadcrumb" class="surface-card px-3 py-2 mb-4 d-inline-block">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-decoration-none fw-semibold">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}" class="text-decoration-none fw-semibold">Products</a></li>
+            <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">{{ product.name }}</li>
         </ol>
     </nav>
 
-    <div class="row g-4">
-        <!-- Images -->
-        <div class="col-md-5">
-            {% with product.get_primary_image as primary_img %}
-            {% if primary_img %}
-            <img src="{{ primary_img.image.url }}" class="w-100 rounded-4 shadow-sm mb-3" style="max-height:380px;object-fit:cover" id="main-img" alt="{{ product.name }}">
-            {% else %}
-            <div class="w-100 rounded-4 bg-light d-flex align-items-center justify-content-center mb-3" style="height:380px;font-size:7rem">
-                {% if product.category == 'egg' %}🥚{% elif product.category == 'desi_murgi' %}🐓{% elif product.category == 'duck' %}🦆{% else %}🍗{% endif %}
-            </div>
-            {% endif %}
-            {% endwith %}
-            {% if product.images.count > 1 %}
-            <div class="d-flex gap-2 flex-wrap">
-                {% for img in product.images.all %}
-                <img src="{{ img.image.url }}" class="rounded cursor-pointer border" width="70" height="70" style="object-fit:cover;cursor:pointer" onclick="document.getElementById('main-img').src='{{ img.image.url }}'">
-                {% endfor %}
-            </div>
-            {% endif %}
-            <!-- Share Buttons -->
-            <div class="mt-3">
-                <small class="text-muted me-2">Share:</small>
-                <a href="https://wa.me/?text={{ product.name }}%20-%20৳{{ product.price }}%20{{ request.build_absolute_uri }}" target="_blank" class="btn btn-sm btn-success me-1"><i class="fab fa-whatsapp"></i></a>
-                <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri }}" target="_blank" class="btn btn-sm btn-primary me-1"><i class="fab fa-facebook"></i></a>
-                <button class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(window.location.href);alert('Link copied!')"><i class="fas fa-link"></i></button>
-            </div>
-        </div>
-
-        <!-- Product Info -->
-        <div class="col-md-7">
-            <span class="badge bg-success mb-2">{{ product.get_category_display }}</span>
-            <h2 class="fw-bold mb-2">{{ product.name }}</h2>
-            {% if product.seller.has_farm_profile %}
-            <a href="{% url 'farms:farm_detail' product.seller.farm_profile.pk %}" class="text-decoration-none text-muted mb-2 d-inline-block">
-                <i class="fas fa-tractor me-1"></i>{{ product.seller.farm_profile.farm_name }}
-            </a>
-            {% endif %}
-
-            <!-- Rating -->
-            <div class="d-flex align-items-center mb-3">
-                {% with product.get_avg_rating as rating %}
-                {% for i in "12345" %}
-                <i class="fas fa-star {% if forloop.counter <= rating %}star-rating{% else %}text-muted{% endif %}"></i>
-                {% endfor %}
-                <span class="ms-2 text-muted">({{ product.get_review_count }} reviews)</span>
-                {% endwith %}
-            </div>
-
-            <div class="bg-success bg-opacity-10 rounded-3 p-3 mb-3">
-                <h3 class="fw-bold text-success mb-0">৳{{ product.price }}</h3>
-                <small class="text-muted">per {{ product.get_unit_display }}</small>
-            </div>
-
-            <table class="table table-sm table-borderless mb-3">
-                <tr><td class="text-muted">Availability:</td><td>
-                    {% if product.quantity > 0 %}<span class="text-success fw-semibold"><i class="fas fa-check-circle me-1"></i>In Stock ({{ product.quantity }} available)</span>
-                    {% else %}<span class="text-danger"><i class="fas fa-times-circle me-1"></i>Out of Stock</span>{% endif %}
-                </td></tr>
-                <tr><td class="text-muted">Category:</td><td>{{ product.get_category_display }}</td></tr>
-                <tr><td class="text-muted">Unit:</td><td>{{ product.get_unit_display }}</td></tr>
-                <tr><td class="text-muted">Seller:</td><td>{{ product.seller.full_name }}</td></tr>
-            </table>
-
-            <p class="text-muted">{{ product.description }}</p>
-
-            {% if user.is_authenticated and user.is_buyer and product.quantity > 0 %}
-            <div class="d-flex gap-2 flex-wrap">
-                <a href="{% url 'orders:add_to_cart' product.pk %}" class="btn btn-success btn-lg">
-                    <i class="fas fa-cart-plus me-2"></i>Add to Cart
-                </a>
-                {% if product.seller.id != user.id %}
-                <a href="{% url 'chat:chat_detail' product.seller.pk %}" class="btn btn-outline-success btn-lg">
-                    <i class="fas fa-comments me-2"></i>Ask Seller
-                </a>
+    <!-- Main Product Showcase Card -->
+    <div class="surface-card p-4 p-lg-5 mb-4">
+        <div class="row g-4 g-lg-5">
+            <!-- Left: Gallery & Share -->
+            <div class="col-lg-5">
+                {% with product.get_primary_image as primary_img %}
+                {% if primary_img %}
+                <img src="{{ primary_img.image.url }}" class="detail-gallery-main shadow-sm mb-3" id="main-img" alt="{{ product.name }}">
+                {% else %}
+                <div class="detail-gallery-main img-placeholder mb-3">
+                    {% if product.category == 'egg' %}
+                    <i class="fas fa-egg fa-5x text-warning"></i>
+                    {% elif product.category == 'desi_murgi' %}
+                    <i class="fas fa-drumstick-bite fa-5x text-success"></i>
+                    {% elif product.category == 'duck' %}
+                    <i class="fas fa-feather fa-5x text-success"></i>
+                    {% else %}
+                    <i class="fas fa-kiwi-bird fa-5x text-success"></i>
+                    {% endif %}
+                </div>
                 {% endif %}
+                {% endwith %}
+
+                {% if product.images.count > 1 %}
+                <div class="d-flex gap-2 flex-wrap mb-3">
+                    {% for img in product.images.all %}
+                    <img src="{{ img.image.url }}" class="detail-thumb {% if forloop.first %}active{% endif %}" onclick="selectGalleryImage(this, '{{ img.image.url }}')" alt="{{ product.name }}">
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Share Bar -->
+                <div class="d-flex align-items-center flex-wrap gap-2 pt-2 border-top">
+                    <span class="small fw-semibold text-secondary me-1">Share:</span>
+                    <a href="https://wa.me/?text={{ product.name|urlencode }}%20-%20%E0%A7%B3{{ product.price }}%20{{ request.build_absolute_uri|urlencode }}" target="_blank" class="btn btn-sm btn-success rounded-pill px-3">
+                        <i class="fab fa-whatsapp me-1"></i>WhatsApp
+                    </a>
+                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3">
+                        <i class="fab fa-facebook me-1"></i>Facebook
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="copyShareLink()">
+                        <i class="fas fa-link me-1"></i>Copy Link
+                    </button>
+                </div>
             </div>
-            {% elif not user.is_authenticated %}
-            <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-success btn-lg">
-                <i class="fas fa-sign-in-alt me-2"></i>Login to Buy
-            </a>
-            {% endif %}
+
+            <!-- Right: Product Info -->
+            <div class="col-lg-7">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge bg-success rounded-pill px-3 py-1">{{ product.get_category_display }}</span>
+                    {% if product.quantity > 0 %}
+                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-1">
+                        <i class="fas fa-check-circle me-1"></i>In Stock ({{ product.quantity }} available)
+                    </span>
+                    {% else %}
+                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-1">
+                        <i class="fas fa-times-circle me-1"></i>Out of Stock
+                    </span>
+                    {% endif %}
+                    {% if product.is_featured %}
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1"><i class="fas fa-star me-1"></i>Featured</span>
+                    {% endif %}
+                </div>
+
+                <h1 class="h2 fw-bold text-dark mb-2">{{ product.name }}</h1>
+
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    {% if product.seller.has_farm_profile %}
+                    <a href="{% url 'farms:farm_detail' product.seller.farm_profile.pk %}" class="text-decoration-none fw-semibold text-success small">
+                        <i class="fas fa-tractor me-1"></i>{{ product.seller.farm_profile.farm_name }}
+                    </a>
+                    <span class="text-muted">&middot;</span>
+                    {% endif %}
+                    <div class="d-flex align-items-center">
+                        {% with product.get_avg_rating as rating %}
+                        {% for i in "12345" %}
+                        <i class="fas fa-star {% if forloop.counter <= rating %}star-rating{% else %}text-muted opacity-25{% endif %}" style="font-size:0.85rem"></i>
+                        {% endfor %}
+                        <span class="ms-2 small text-secondary fw-medium">({{ product.get_review_count }} review{{ product.get_review_count|pluralize }})</span>
+                        {% endwith %}
+                    </div>
+                </div>
+
+                <!-- Price Box -->
+                <div class="price-box d-flex align-items-baseline gap-2 mb-4">
+                    <span class="display-6 fw-bold text-success">৳{{ product.price }}</span>
+                    <span class="text-secondary fw-medium">/ {{ product.get_unit_display }}</span>
+                </div>
+
+                <!-- Specs Grid -->
+                <div class="row g-2 mb-4">
+                    <div class="col-6 col-sm-3">
+                        <div class="spec-tile">
+                            <div class="text-muted" style="font-size:0.72rem;">CATEGORY</div>
+                            <div class="fw-semibold small text-dark text-truncate">{{ product.get_category_display }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="spec-tile">
+                            <div class="text-muted" style="font-size:0.72rem;">UNIT</div>
+                            <div class="fw-semibold small text-dark">{{ product.get_unit_display }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="spec-tile">
+                            <div class="text-muted" style="font-size:0.72rem;">STOCK</div>
+                            <div class="fw-semibold small text-dark">{{ product.quantity }} {{ product.get_unit_display }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="spec-tile">
+                            <div class="text-muted" style="font-size:0.72rem;">SELLER</div>
+                            <div class="fw-semibold small text-dark text-truncate">{{ product.seller.full_name }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="mb-4">
+                    <h6 class="fw-bold text-dark small text-uppercase mb-1">Product Description</h6>
+                    <p class="text-secondary lh-base mb-0">{{ product.description }}</p>
+                </div>
+
+                <!-- Actions -->
+                {% if user.is_authenticated and user.is_buyer and product.quantity > 0 %}
+                <form method="get" action="{% url 'orders:add_to_cart' product.pk %}" class="d-flex gap-2 flex-wrap align-items-center mb-4">
+                    <div class="input-group" style="width:136px;">
+                        <button type="button" class="btn btn-outline-secondary" onclick="const i=document.getElementById('detail-qty');if(i.value>1)i.value=parseInt(i.value)-1;">−</button>
+                        <input type="number" name="qty" id="detail-qty" class="form-control text-center fw-bold" value="1" min="1" max="{{ product.quantity }}">
+                        <button type="button" class="btn btn-outline-secondary" onclick="const i=document.getElementById('detail-qty');if(parseInt(i.value)<{{ product.quantity }})i.value=parseInt(i.value)+1;">+</button>
+                    </div>
+                    <button type="submit" class="btn btn-brand btn-lg px-4">
+                        <i class="fas fa-cart-plus me-2"></i>Add to Cart
+                    </button>
+                    {% if product.seller.id != user.id %}
+                    <a href="{% url 'chat:chat_detail' product.seller.pk %}" class="btn btn-outline-success btn-lg">
+                        <i class="fas fa-comments me-2"></i>Ask Seller
+                    </a>
+                    {% endif %}
+                </form>
+                {% elif user.is_authenticated and user.pk == product.seller.pk %}
+                <div class="d-flex gap-2 flex-wrap mb-4">
+                    <a href="{% url 'products:edit_product' product.pk %}" class="btn btn-brand btn-lg px-4">
+                        <i class="fas fa-edit me-2"></i>Edit Product
+                    </a>
+                    <a href="{% url 'products:seller_products' %}" class="btn btn-outline-secondary btn-lg">Manage Products</a>
+                </div>
+                {% elif not user.is_authenticated %}
+                <div class="mb-4">
+                    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-brand btn-lg px-4">
+                        <i class="fas fa-sign-in-alt me-2"></i>Login to Buy
+                    </a>
+                </div>
+                {% endif %}
+
+                <!-- Trust Badges -->
+                <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                    <span class="trust-pill"><i class="fas fa-shield-alt text-success me-1"></i>100% Halal Certified</span>
+                    <span class="trust-pill"><i class="fas fa-tractor text-success me-1"></i>Direct Farm Sourced</span>
+                    <span class="trust-pill"><i class="fas fa-mobile-alt text-success me-1"></i>bKash &amp; Nagad</span>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- Reviews Section -->
-    <div class="mt-5">
-        <h4 class="fw-bold mb-4">Customer Reviews</h4>
-        <div class="row">
-            <div class="col-md-8">
+    <div class="surface-card p-4 p-lg-5 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h4 class="fw-bold text-dark mb-0">Customer Reviews</h4>
+                <small class="text-secondary">{{ product.get_review_count }} verified review{{ product.get_review_count|pluralize }}</small>
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-8">
                 {% for review in reviews %}
-                <div class="card border-0 shadow-sm rounded-3 mb-3">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="border rounded-3 p-3 mb-3 bg-light bg-opacity-50">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center fw-bold" style="width:36px;height:36px;">
+                                {{ review.buyer.full_name|first|upper }}
+                            </div>
                             <div>
-                                <span class="fw-semibold">{{ review.buyer.full_name }}</span>
+                                <div class="fw-semibold text-dark small">{{ review.buyer.full_name }}</div>
                                 <div class="star-rating">
                                     {% for i in "12345" %}
-                                    <i class="fas fa-star {% if forloop.counter > review.rating %}text-muted{% endif %}" style="font-size:0.8rem"></i>
+                                    <i class="fas fa-star {% if forloop.counter > review.rating %}text-muted opacity-25{% endif %}" style="font-size:0.75rem"></i>
                                     {% endfor %}
                                 </div>
                             </div>
-                            <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
                         </div>
-                        <p class="mb-0">{{ review.comment }}</p>
+                        <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
                     </div>
+                    <p class="mb-0 text-secondary small">{{ review.comment }}</p>
                 </div>
                 {% empty %}
-                <p class="text-muted">No reviews yet. Be the first to review!</p>
+                <div class="text-center py-4 bg-light rounded-3">
+                    <i class="far fa-comment-dots fa-2x text-muted mb-2"></i>
+                    <p class="text-secondary mb-0">No reviews yet. Be the first to review this product!</p>
+                </div>
                 {% endfor %}
             </div>
-            <div class="col-md-4">
+            <div class="col-lg-4">
                 {% if user.is_authenticated and user.is_buyer %}
-                <div class="card border-0 shadow-sm rounded-3">
-                    <div class="card-body">
-                        <h6 class="fw-bold mb-3">{% if user_review %}Update Your Review{% else %}Write a Review{% endif %}</h6>
-                        <form method="post" action="{% url 'products:add_review' product.pk %}">
-                            {% csrf_token %}
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Rating</label>
-                                <select name="rating" class="form-select">
-                                    {% for i in "54321" %}
-                                    <option value="{{ i }}" {% if user_review and user_review.rating == i|add:0 %}selected{% endif %}>{{ i }} Star{% if i != '1' %}s{% endif %}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Comment</label>
-                                <textarea name="comment" class="form-control" rows="3">{% if user_review %}{{ user_review.comment }}{% endif %}</textarea>
-                            </div>
-                            <button type="submit" class="btn btn-success w-100">Submit Review</button>
-                        </form>
-                    </div>
+                <div class="border rounded-4 p-4 bg-light bg-opacity-50">
+                    <h6 class="fw-bold text-dark mb-3">{% if user_review %}Update Your Review{% else %}Write a Review{% endif %}</h6>
+                    <form method="post" action="{% url 'products:add_review' product.pk %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Rating</label>
+                            <select name="rating" class="form-select">
+                                {% for i in "54321" %}
+                                <option value="{{ i }}" {% if user_review and user_review.rating == i|add:0 %}selected{% endif %}>{{ i }} Star{% if i != '1' %}s{% endif %}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Comment</label>
+                            <textarea name="comment" class="form-control" rows="3" placeholder="Share your experience with quality and delivery...">{% if user_review %}{{ user_review.comment }}{% endif %}</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-brand w-100">Submit Review</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="border rounded-4 p-4 bg-light text-center">
+                    <p class="small text-secondary mb-2">Want to leave a review?</p>
+                    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-sm btn-outline-success rounded-pill px-3">Sign in as Buyer</a>
                 </div>
                 {% endif %}
             </div>
@@ -151,19 +294,25 @@
 
     <!-- Related Products -->
     {% if related_products %}
-    <div class="mt-5">
-        <h4 class="fw-bold mb-4">Related Products</h4>
+    <div class="surface-card p-4 p-lg-5">
+        <h4 class="fw-bold text-dark mb-4">Related Products</h4>
         <div class="row g-3">
             {% for p in related_products %}
             <div class="col-sm-6 col-md-3">
                 <div class="card product-card">
-                    {% with p.get_primary_image as img %}
-                    {% if img %}<img src="{{ img.image.url }}" class="card-img-top" style="height:150px;object-fit:cover">
-                    {% else %}<div class="d-flex align-items-center justify-content-center bg-light" style="height:150px;font-size:2.5rem">🍗</div>{% endif %}
-                    {% endwith %}
-                    <div class="card-body py-2">
-                        <h6 class="fw-bold mb-1 small">{{ p.name }}</h6>
+                    <div class="card-img-wrap" style="height:160px;">
+                        {% with p.get_primary_image as img %}
+                        {% if img %}
+                        <img src="{{ img.image.url }}" class="card-img-top" alt="{{ p.name }}">
+                        {% else %}
+                        <div class="w-100 h-100 img-placeholder"><i class="fas fa-drumstick-bite fa-2x text-success"></i></div>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-1 small text-truncate">{{ p.name }}</h6>
                         <span class="text-success fw-bold">৳{{ p.price }}</span>
+                        <small class="text-muted">/{{ p.get_unit_display }}</small>
                     </div>
                     <a href="{% url 'products:product_detail' p.pk %}" class="stretched-link"></a>
                 </div>
@@ -173,4 +322,14 @@
     </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectGalleryImage(el, url) {
+    document.getElementById('main-img').src = url;
+    document.querySelectorAll('.detail-thumb').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+}
+</script>
 {% endblock %}

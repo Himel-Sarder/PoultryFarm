@@ -1,67 +1,275 @@
 {% extends 'base.html' %}
-{% block title %}AI Assistant{% endblock %}
+{% block title %}AI Poultry Assistant | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ai-header {
+        background: radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.2), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 60%, #be123c 100%);
+        color: #ffffff;
+    }
+    .ai-status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #4ade80;
+        display: inline-block;
+        box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+    }
+    .ai-chat-area {
+        height: 450px;
+        overflow-y: auto;
+        padding: 1.5rem;
+        background: #f8fafc;
+    }
+    .ai-msg-row {
+        display: flex;
+        gap: 0.75rem;
+        margin-bottom: 1.15rem;
+        align-items: flex-end;
+    }
+    .ai-msg-row.user {
+        justify-content: flex-end;
+    }
+    .ai-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+    }
+    .ai-bubble {
+        max-width: 78%;
+        padding: 0.85rem 1.1rem;
+        border-radius: 16px;
+        font-size: 0.94rem;
+        line-height: 1.5;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .ai-bubble.received {
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        border-bottom-left-radius: 4px;
+    }
+    .ai-bubble.sent {
+        background: linear-gradient(135deg, var(--brand-dark), var(--brand-primary));
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+    }
+    .prompt-card {
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        border-radius: 12px;
+        padding: 0.7rem 0.9rem;
+        text-align: left;
+        width: 100%;
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: all 0.2s;
+    }
+    .prompt-card:hover {
+        background: var(--brand-light);
+        border-color: rgba(159, 18, 57, 0.25);
+        color: var(--brand-primary);
+        transform: translateX(3px);
+    }
+    .typing-dots span {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--brand-primary);
+        margin: 0 2px;
+        animation: bounceDot 1.2s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounceDot {
+        0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+        40% { transform: scale(1); opacity: 1; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
-    <div class="row justify-content-center">
-        <div class="col-lg-7">
-            <div class="d-flex align-items-center gap-2 mb-4">
-                <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center" style="width:46px;height:46px;font-size:1.4rem">🤖</div>
-                <div>
-                    <h5 class="fw-bold mb-0">AI Poultry Assistant</h5>
-                    <small class="text-muted">Ask anything about poultry products, pricing, delivery...</small>
+    <div class="row g-4 justify-content-center">
+        <!-- Main Chat Panel -->
+        <div class="col-lg-8">
+            <div class="surface-card overflow-hidden">
+                <!-- Header -->
+                <div class="ai-header p-3 px-4 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-warning text-dark d-flex align-items-center justify-content-center fw-bold shadow-sm" style="width:46px;height:46px;font-size:1.25rem;flex-shrink:0;">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0">AI Poultry Assistant</h5>
+                            <div class="small text-white-50 d-flex align-items-center gap-2">
+                                <span class="ai-status-dot"></span>
+                                <span>Online &middot; Instant Marketplace Help</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-light-custom" onclick="resetAiChat()" title="Clear conversation">
+                        <i class="fas fa-redo-alt me-1"></i>New Chat
+                    </button>
                 </div>
-            </div>
 
-            <div class="chat-container border rounded-4 mb-3" id="ai-chat-box" style="height:420px">
-                <div class="d-flex mb-2">
-                    <div class="chat-bubble received">
-                        Hello! I'm your AI poultry assistant. Ask me about our products, pricing, delivery, or anything else! 🐔
+                <!-- Messages -->
+                <div class="ai-chat-area" id="ai-chat-box">
+                    <div class="ai-msg-row">
+                        <div class="ai-avatar bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="ai-bubble received">
+                            <div class="fw-semibold small text-success mb-1">PoultryAI</div>
+                            Hello <strong>{{ user.full_name }}</strong>! I'm your AI Poultry Assistant. Ask me about live available products, Desi Murgi &amp; egg prices, bKash/Nagad payments, halal certification, or delivery times.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="p-3 bg-white border-top">
+                    <div class="input-group">
+                        <input type="text" id="ai-input" class="form-control form-control-lg" placeholder="Type your question here..." autocomplete="off">
+                        <button class="btn btn-brand px-4" type="button" onclick="sendAiMessage()">
+                            <i class="fas fa-paper-plane me-1"></i>Send
+                        </button>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <div class="input-group">
-                <input type="text" id="ai-input" class="form-control form-control-lg" placeholder="Ask about products, prices, delivery..." autocomplete="off">
-                <button class="btn btn-success btn-lg" onclick="sendAiMessage()"><i class="fas fa-paper-plane"></i></button>
+        <!-- Suggested Prompts & Quick Links Sidebar -->
+        <div class="col-lg-4">
+            <div class="surface-card p-4 mb-4">
+                <h6 class="fw-bold text-dark mb-1"><i class="fas fa-sparkles text-warning me-2"></i>Suggested Questions</h6>
+                <p class="text-secondary small mb-3">Click any topic for an instant answer.</p>
+
+                <div class="d-flex flex-column gap-2">
+                    <button type="button" class="prompt-card" onclick="askPreset('What products are available?')">
+                        <span><i class="fas fa-box-open text-success me-2"></i>Available Products &amp; Prices</span>
+                        <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+                    <button type="button" class="prompt-card" onclick="askPreset('What is the price of desi murgi?')">
+                        <span><i class="fas fa-drumstick-bite text-success me-2"></i>Desi Murgi Info</span>
+                        <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+                    <button type="button" class="prompt-card" onclick="askPreset('Do you have organic eggs?')">
+                        <span><i class="fas fa-egg text-warning me-2"></i>Organic &amp; Farm Eggs</span>
+                        <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+                    <button type="button" class="prompt-card" onclick="askPreset('How do I pay?')">
+                        <span><i class="fas fa-mobile-alt text-success me-2"></i>bKash &amp; Nagad Payment</span>
+                        <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+                    <button type="button" class="prompt-card" onclick="askPreset('Is your chicken halal?')">
+                        <span><i class="fas fa-certificate text-success me-2"></i>Halal Certification</span>
+                        <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+                    <button type="button" class="prompt-card" onclick="askPreset('How long does delivery take?')">
+                        <span><i class="fas fa-truck text-success me-2"></i>Delivery &amp; Return Policy</span>
+                        <i class="fas fa-chevron-right text-muted small"></i>
+                    </button>
+                </div>
             </div>
-            <div class="d-flex gap-2 flex-wrap mt-2">
-                <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('ai-input').value='What products are available?';sendAiMessage()">What products?</button>
-                <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('ai-input').value='What is the price of desi murgi?';sendAiMessage()">Desi Murgi price?</button>
-                <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('ai-input').value='How do I pay?';sendAiMessage()">Payment methods?</button>
-                <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('ai-input').value='Is your chicken halal?';sendAiMessage()">Halal certified?</button>
-                <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('ai-input').value='Do you have organic eggs?';sendAiMessage()">Organic eggs?</button>
+
+            <div class="surface-card p-4">
+                <h6 class="fw-bold text-dark mb-3"><i class="fas fa-compass text-success me-2"></i>Quick Navigation</h6>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'products:product_list' %}" class="btn btn-outline-success btn-sm rounded-pill">
+                        <i class="fas fa-store me-1"></i>Browse All Products
+                    </a>
+                    <a href="{% url 'farms:farm_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                        <i class="fas fa-tractor me-1"></i>Explore Verified Farms
+                    </a>
+                    <a href="{% url 'chat:chat_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                        <i class="fas fa-comments me-1"></i>My Farmer Messages
+                    </a>
+                </div>
             </div>
         </div>
     </div>
 </div>
 {% endblock %}
+
 {% block extra_js %}
 <script>
 const chatBox = document.getElementById('ai-chat-box');
 
+function askPreset(text) {
+    document.getElementById('ai-input').value = text;
+    sendAiMessage();
+}
+
 function addMessage(text, type) {
-    const div = document.createElement('div');
-    div.className = 'd-flex mb-2 ' + (type === 'sent' ? 'justify-content-end' : '');
+    const row = document.createElement('div');
+    row.className = 'ai-msg-row ' + (type === 'sent' ? 'user' : '');
+
+    if (type !== 'sent') {
+        const avatar = document.createElement('div');
+        avatar.className = 'ai-avatar bg-success bg-opacity-10 text-success';
+        avatar.innerHTML = '<i class="fas fa-robot"></i>';
+        row.appendChild(avatar);
+    }
+
     const bubble = document.createElement('div');
-    bubble.className = 'chat-bubble ' + type;
-    bubble.textContent = text;
-    div.appendChild(bubble);
-    chatBox.appendChild(div);
+    bubble.className = 'ai-bubble ' + type;
+
+    if (type !== 'sent') {
+        const label = document.createElement('div');
+        label.className = 'fw-semibold small text-success mb-1';
+        label.textContent = 'PoultryAI';
+        bubble.appendChild(label);
+    }
+
+    const body = document.createElement('div');
+    body.textContent = text;
+    bubble.appendChild(body);
+
+    row.appendChild(bubble);
+    chatBox.appendChild(row);
     chatBox.scrollTop = chatBox.scrollHeight;
 }
 
 function addTyping() {
-    const div = document.createElement('div');
-    div.className = 'd-flex mb-2';
-    div.id = 'typing-indicator';
-    div.innerHTML = '<div class="chat-bubble received"><span class="typing-dots">...</span></div>';
-    chatBox.appendChild(div);
+    const row = document.createElement('div');
+    row.className = 'ai-msg-row';
+    row.id = 'typing-indicator';
+    row.innerHTML = `
+        <div class="ai-avatar bg-success bg-opacity-10 text-success"><i class="fas fa-robot"></i></div>
+        <div class="ai-bubble received">
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+        </div>
+    `;
+    chatBox.appendChild(row);
     chatBox.scrollTop = chatBox.scrollHeight;
 }
 
 function removeTyping() {
     const t = document.getElementById('typing-indicator');
     if (t) t.remove();
+}
+
+function resetAiChat() {
+    chatBox.innerHTML = `
+        <div class="ai-msg-row">
+            <div class="ai-avatar bg-success bg-opacity-10 text-success"><i class="fas fa-robot"></i></div>
+            <div class="ai-bubble received">
+                <div class="fw-semibold small text-success mb-1">PoultryAI</div>
+                Chat cleared! Ask me anything about our poultry products, pricing, payments, or delivery.
+            </div>
+        </div>
+    `;
 }
 
 function sendAiMessage() {
@@ -77,15 +285,15 @@ function sendAiMessage() {
     formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
 
     fetch('{% url "chat:ai_chat" %}', { method: 'POST', body: formData })
-    .then(r => r.json())
-    .then(data => {
-        removeTyping();
-        addMessage(data.response, 'received');
-    })
-    .catch(() => {
-        removeTyping();
-        addMessage('Sorry, I could not process your request. Please try again.', 'received');
-    });
+        .then(r => r.json())
+        .then(data => {
+            removeTyping();
+            addMessage(data.response, 'received');
+        })
+        .catch(() => {
+            removeTyping();
+            addMessage('Sorry, I could not process your request. Please try again.', 'received');
+        });
 }
 
 document.getElementById('ai-input').addEventListener('keypress', function(e) {

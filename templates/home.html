@@ -1,211 +1,186 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Home - Poultry Farm Management System{% endblock %}
+{% block title %}PoultryFarm | Fresh Poultry Direct From Verified Farms{% endblock %}
 
 {% block extra_css %}
 <style>
-    /* Hero Section with Glass Overlay & Background Image */
     .hero-section {
-        background: linear-gradient(135deg, #0f3b2c 0%, #1b5e3f 100%);
+        background: radial-gradient(circle at 80% 20%, rgba(245, 158, 11, 0.18), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 55%, #be123c 100%);
         position: relative;
         overflow: hidden;
-        padding: 5rem 0;
-        border-bottom: 1px solid rgba(255,255,255,0.1);
+        padding: 4.5rem 0 6rem;
     }
-    .hero-section::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
-        pointer-events: none;
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #fef3c7;
+        padding: 0.4rem 0.95rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        margin-bottom: 1.25rem;
     }
-    
-    /* Chicken PNG Image Styling - Transparent Background */
+
     .hero-chicken-img {
         max-width: 100%;
-        width: 380px;
-        filter: drop-shadow(0 10px 20px rgba(0,0,0,0.15));
-        animation: floatChicken 3s ease-in-out infinite;
+        width: 340px;
+        filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.28));
+        animation: floatChicken 3.5s ease-in-out infinite;
     }
-    
+
     @keyframes floatChicken {
         0%, 100% { transform: translateY(0px); }
         50% { transform: translateY(-10px); }
     }
-    
-    /* Category Cards - Clean, No Emojis, Professional Icons */
-    .category-card {
-        background: rgba(255,255,255,0.95);
-        border-radius: 1.25rem;
-        padding: 1.5rem 1rem;
-        text-align: center;
-        transition: all 0.3s ease;
-        text-decoration: none;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        border: 1px solid rgba(0,0,0,0.05);
+
+    .stats-wrapper {
+        margin-top: -3.2rem;
+        position: relative;
+        z-index: 10;
     }
-    .category-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 12px 24px rgba(0,0,0,0.12);
-        background: white;
+
+    .stats-card {
+        background: rgba(255, 255, 255, 0.98);
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        border-radius: 20px;
+        box-shadow: 0 14px 35px rgba(15, 23, 42, 0.08);
     }
-    .category-card .icon {
-        font-size: 2.5rem;
-        margin-bottom: 0.75rem;
-        color: #2d6a4f;
-    }
-    .category-card h6 {
-        font-weight: 700;
-        color: #1a3c2c;
-    }
-    
-    /* Product Card */
-    .product-card {
-        border: none;
-        border-radius: 1.25rem;
-        transition: all 0.3s ease;
-        overflow: hidden;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    }
-    .product-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 24px rgba(0,0,0,0.1);
-    }
-    .product-card .card-img-top {
-        height: 200px;
-        object-fit: cover;
-    }
-    .img-placeholder {
-        background: linear-gradient(135deg, #e8f5e9, #c8e6d9);
+
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
     }
-    
-    /* Farm Card */
-    .farm-card {
-        border: none;
-        border-radius: 1rem;
-        overflow: hidden;
-        transition: 0.25s ease;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    }
-    .farm-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
-    }
-    .farm-img {
-        height: 160px;
-        width: 100%;
-        object-fit: cover;
-        background: #d4e6d9;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    
-    /* Stats Bar - Enhanced Visibility */
-    .stats-bar {
-        background: rgba(255,255,255,0.96);
-        backdrop-filter: blur(8px);
-        border-bottom: 1px solid rgba(0,0,0,0.05);
-        box-shadow: 0 2px 12px rgba(0,0,0,0.05);
-    }
+
     .stat-number {
-        font-size: 1.8rem;
+        font-size: 1.5rem;
         font-weight: 800;
-        color: #1b5e3f;
-        line-height: 1.2;
+        color: #0f172a;
+        line-height: 1.15;
     }
+
     .stat-label {
-        font-size: 0.85rem;
+        font-size: 0.82rem;
+        color: #64748b;
         font-weight: 500;
-        color: #4a5568;
-        letter-spacing: 0.3px;
     }
-    
-    /* Why choose us icons */
+
+    .why-section {
+        background: linear-gradient(135deg, #6b0f26 0%, #9f1239 100%);
+        border-radius: 24px;
+    }
+
     .feature-icon {
-        width: 70px;
-        height: 70px;
-        background: rgba(255,255,255,0.2);
-        border-radius: 50%;
+        width: 62px;
+        height: 62px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 16px;
         display: flex;
         align-items: center;
         justify-content: center;
         margin: 0 auto 1rem;
-        font-size: 2rem;
+        font-size: 1.5rem;
+        color: #fcd34d;
     }
 </style>
 {% endblock %}
 
 {% block content %}
 
-<!-- Hero Section with Professional PNG Chicken Image (Transparent Background) -->
+<!-- Hero Section -->
 <section class="hero-section text-white">
-    <div class="container position-relative">
-        <div class="row align-items-center">
+    <div class="container">
+        <div class="row align-items-center g-4">
             <div class="col-lg-6">
-                <h1 class="display-4 fw-bold mb-3">Fresh Poultry<br><span class="text-warning">Direct From Farms</span></h1>
-                <p class="lead mb-4">Connect with verified local poultry farmers. Get fresh Desi Murgi, Eggs, Sonali Chicken delivered to your door.</p>
-                <form class="d-flex gap-2 mb-4" method="GET" action="{% url 'products:product_list' %}">
-                    <input type="text" name="q" class="form-control form-control-lg" placeholder="Search for desi murgi, eggs, sonali chicken...">
-                    <button type="submit" class="btn btn-warning btn-lg px-4"><i class="fas fa-search"></i></button>
+                <div class="hero-badge">
+                    <i class="fas fa-shield-alt text-warning"></i>
+                    <span>100% Verified Local Farms & Halal Certified</span>
+                </div>
+                <h1 class="display-4 fw-bold mb-3 lh-sm">
+                    Fresh Poultry<br>
+                    <span class="text-warning">Direct From Farms</span>
+                </h1>
+                <p class="lead text-white-50 mb-4">
+                    Connect directly with trusted poultry farmers across Bangladesh. Order fresh Desi Murgi, Farm Eggs, and Sonali Chicken delivered straight to your doorstep.
+                </p>
+                <form class="d-flex gap-2 mb-4 bg-white p-2 rounded-pill shadow" method="GET" action="{% url 'products:product_list' %}" style="max-width:520px;">
+                    <input type="text" name="q" class="form-control border-0 bg-transparent shadow-none ps-3" placeholder="Search Desi Murgi, eggs, Sonali chicken...">
+                    <button type="submit" class="btn btn-warning-custom px-4 rounded-pill">
+                        <i class="fas fa-search me-1"></i>Search
+                    </button>
                 </form>
-                <div class="d-flex gap-3">
-                    <a href="{% url 'products:product_list' %}" class="btn btn-warning btn-lg">Shop Now</a>
-                    <a href="{% url 'farms:farm_list' %}" class="btn btn-outline-light btn-lg">Find Farms</a>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{% url 'products:product_list' %}" class="btn btn-warning-custom btn-lg px-4">
+                        <i class="fas fa-shopping-bag me-2"></i>Shop Now
+                    </a>
+                    <a href="{% url 'farms:farm_list' %}" class="btn btn-outline-light-custom btn-lg px-4">
+                        <i class="fas fa-tractor me-2"></i>Explore Farms
+                    </a>
                 </div>
             </div>
             <div class="col-lg-6 text-center d-none d-lg-block">
-                <!-- Professional PNG Chicken Image with Transparent Background -->
-                <img src="https://i.postimg.cc/k5D4HnG5/R.png" alt="Fresh Free Range Chicken" class="hero-chicken-img" style="width: 320px;">
-                <!-- Alternative high-quality chicken PNG from reliable CDN -->
+                <img src="https://i.postimg.cc/k5D4HnG5/R.png" alt="Fresh Free Range Chicken" class="hero-chicken-img" onerror="this.style.display='none'">
             </div>
         </div>
     </div>
 </section>
 
-<!-- Stats Bar - Enhanced Visibility (3+ Verified Farms, 8+ Products, 100% Halal, Fast Delivery) -->
-<div class="stats-bar py-4 sticky-top" style="top: 72px; z-index: 99;">
-    <div class="container">
-        <div class="row text-center g-4">
+<!-- Overlapping Stats Bar -->
+<div class="container stats-wrapper">
+    <div class="stats-card p-4">
+        <div class="row g-4 text-center text-md-start">
             <div class="col-6 col-md-3">
-                <div class="d-flex align-items-center justify-content-center gap-3">
-                    <i class="fas fa-tractor text-success fs-2"></i>
+                <div class="d-flex flex-column flex-md-row align-items-center gap-3">
+                    <div class="stat-icon bg-success bg-opacity-10 text-success">
+                        <i class="fas fa-tractor"></i>
+                    </div>
                     <div>
-                        <div class="stat-number">3<span class="fs-4">+</span></div>
+                        <div class="stat-number">{{ total_farms }}+</div>
                         <div class="stat-label">Verified Farms</div>
                     </div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="d-flex align-items-center justify-content-center gap-3">
-                    <i class="fas fa-box text-primary fs-2"></i>
+                <div class="d-flex flex-column flex-md-row align-items-center gap-3">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                        <i class="fas fa-box-open"></i>
+                    </div>
                     <div>
-                        <div class="stat-number">8<span class="fs-4">+</span></div>
-                        <div class="stat-label">Products</div>
+                        <div class="stat-number">{{ total_products }}+</div>
+                        <div class="stat-label">Fresh Products</div>
                     </div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="d-flex align-items-center justify-content-center gap-3">
-                    <i class="fas fa-shield-alt text-warning fs-2"></i>
+                <div class="d-flex flex-column flex-md-row align-items-center gap-3">
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                        <i class="fas fa-certificate"></i>
+                    </div>
                     <div>
-                        <div class="stat-number">100<span class="fs-4">%</span></div>
+                        <div class="stat-number">100%</div>
                         <div class="stat-label">Halal Certified</div>
                     </div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="d-flex align-items-center justify-content-center gap-3">
-                    <i class="fas fa-truck text-danger fs-2"></i>
+                <div class="d-flex flex-column flex-md-row align-items-center gap-3">
+                    <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                        <i class="fas fa-shipping-fast"></i>
+                    </div>
                     <div>
                         <div class="stat-number">Fast</div>
-                        <div class="stat-label">Delivery</div>
+                        <div class="stat-label">Doorstep Delivery</div>
                     </div>
                 </div>
             </div>
@@ -213,39 +188,48 @@
     </div>
 </div>
 
-<!-- Categories (No Emojis - Pure Professional Font Awesome Icons) -->
-<section class="py-5">
+<!-- Shop by Category -->
+<section class="py-5 mt-2">
     <div class="container">
-        <h2 class="fw-bold text-center mb-4">Shop by Category</h2>
+        <div class="text-center mb-4">
+            <span class="text-success fw-semibold small text-uppercase">Browse Marketplace</span>
+            <h2 class="fw-bold mt-1">Shop by Category</h2>
+        </div>
         <div class="row g-3 justify-content-center">
             <div class="col-6 col-md-4 col-lg-2">
-                <a href="{% url 'products:product_list' %}?category=desi_murgi" class="category-card d-block">
-                    <h6 class="fw-bold mb-0">Desi Murgi</h6>
+                <a href="{% url 'products:product_list' %}?category=desi_murgi" class="category-card">
+                    <div class="cat-icon"><i class="fas fa-drumstick-bite"></i></div>
+                    <h6>Desi Murgi</h6>
                 </a>
             </div>
             <div class="col-6 col-md-4 col-lg-2">
-                <a href="{% url 'products:product_list' %}?category=egg" class="category-card d-block">
-                    <h6 class="fw-bold mb-0">Farm Eggs</h6>
+                <a href="{% url 'products:product_list' %}?category=egg" class="category-card">
+                    <div class="cat-icon"><i class="fas fa-egg"></i></div>
+                    <h6>Farm Eggs</h6>
                 </a>
             </div>
             <div class="col-6 col-md-4 col-lg-2">
-                <a href="{% url 'products:product_list' %}?category=sonali" class="category-card d-block">
-                    <h6 class="fw-bold mb-0">Sonali</h6>
+                <a href="{% url 'products:product_list' %}?category=sonali" class="category-card">
+                    <div class="cat-icon"><i class="fas fa-kiwi-bird"></i></div>
+                    <h6>Sonali</h6>
                 </a>
             </div>
             <div class="col-6 col-md-4 col-lg-2">
-                <a href="{% url 'products:product_list' %}?category=broiler" class="category-card d-block">
-                    <h6 class="fw-bold mb-0">Broiler</h6>
+                <a href="{% url 'products:product_list' %}?category=broiler" class="category-card">
+                    <div class="cat-icon"><i class="fas fa-utensils"></i></div>
+                    <h6>Broiler</h6>
                 </a>
             </div>
             <div class="col-6 col-md-4 col-lg-2">
-                <a href="{% url 'products:product_list' %}?category=duck" class="category-card d-block">
-                    <h6 class="fw-bold mb-0">Duck</h6>
+                <a href="{% url 'products:product_list' %}?category=duck" class="category-card">
+                    <div class="cat-icon"><i class="fas fa-feather"></i></div>
+                    <h6>Duck</h6>
                 </a>
             </div>
             <div class="col-6 col-md-4 col-lg-2">
-                <a href="{% url 'products:product_list' %}" class="category-card d-block">
-                    <h6 class="fw-bold mb-0">All Items</h6>
+                <a href="{% url 'products:product_list' %}" class="category-card">
+                    <div class="cat-icon"><i class="fas fa-th-large"></i></div>
+                    <h6>All Items</h6>
                 </a>
             </div>
         </div>
@@ -253,46 +237,58 @@
 </section>
 
 <!-- Featured Products -->
-<section class="py-5 bg-white">
+<section class="py-5">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="fw-bold mb-0 text-success">Featured Products</h2>
-            <a href="{% url 'products:product_list' %}" class="btn btn-outline-success">View All</a>
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <span class="text-success fw-semibold small text-uppercase">Farm Fresh Picks</span>
+                <h2 class="fw-bold mb-0 mt-1">Featured Products</h2>
+            </div>
+            <a href="{% url 'products:product_list' %}" class="btn btn-outline-success rounded-pill px-4">
+                View All <i class="fas fa-arrow-right ms-1"></i>
+            </a>
         </div>
         <div class="row g-4">
             {% for product in featured_products %}
             <div class="col-6 col-md-4 col-lg-3">
-                <div class="card product-card h-100">
-                    <div class="position-relative">
+                <div class="card product-card">
+                    <div class="card-img-wrap">
                         {% with product.get_primary_image as img %}
                         {% if img %}
                         <img src="{{ img.image.url }}" class="card-img-top" alt="{{ product.name }}">
                         {% else %}
-                        <div class="card-img-top img-placeholder" style="height:200px;">
+                        <div class="w-100 h-100 img-placeholder">
                             {% if product.category == 'egg' %}
-                            <i class="fas fa-circle" style="font-size: 3rem; color: #f5b042;"></i>
+                            <i class="fas fa-egg fa-3x text-warning"></i>
                             {% elif product.category == 'desi_murgi' %}
-                            <i class="fas fa-drumstick-bite" style="font-size: 3rem; color: #2d6a4f;"></i>
+                            <i class="fas fa-drumstick-bite fa-3x text-success"></i>
                             {% else %}
-                            <i class="fas fa-kiwi-bird" style="font-size: 3rem; color: #2d6a4f;"></i>
+                            <i class="fas fa-kiwi-bird fa-3x text-success"></i>
                             {% endif %}
                         </div>
                         {% endif %}
                         {% endwith %}
-                        <span class="badge bg-success position-absolute top-0 start-0 m-2">{{ product.get_category_display }}</span>
+                        <span class="badge bg-success bg-opacity-75 backdrop-blur position-absolute top-0 start-0 m-2 rounded-pill px-2 py-1">{{ product.get_category_display }}</span>
+                        {% if product.quantity == 0 %}
+                        <span class="badge bg-danger position-absolute top-0 end-0 m-2 rounded-pill">Out of Stock</span>
+                        {% endif %}
                     </div>
-                    <div class="card-body">
-                        <h6 class="fw-bold mb-1">{{ product.name }}</h6>
-                        <p class="text-muted small mb-2">
-                            {% if product.seller.has_farm_profile %}{{ product.seller.farm_profile.farm_name }}{% endif %}
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="fw-bold mb-1 text-truncate">{{ product.name }}</h6>
+                        <p class="text-muted small mb-2 text-truncate">
+                            {% if product.seller.has_farm_profile %}
+                            <i class="fas fa-tractor me-1 text-success"></i>{{ product.seller.farm_profile.farm_name }}
+                            {% else %}
+                            {{ product.seller.full_name }}
+                            {% endif %}
                         </p>
-                        <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
                             <div>
                                 <span class="fw-bold text-success fs-5">৳{{ product.price }}</span>
                                 <small class="text-muted">/{{ product.get_unit_display }}</small>
                             </div>
-                            {% if user.is_authenticated and user.is_buyer %}
-                            <a href="{% url 'orders:add_to_cart' product.pk %}" class="btn btn-success btn-sm">
+                            {% if user.is_authenticated and user.is_buyer and product.quantity > 0 %}
+                            <a href="{% url 'orders:add_to_cart' product.pk %}" class="btn btn-brand btn-sm position-relative z-2 px-2 py-1" title="Add to Cart">
                                 <i class="fas fa-cart-plus"></i>
                             </a>
                             {% endif %}
@@ -302,8 +298,9 @@
                 </div>
             </div>
             {% empty %}
-            <div class="col-12 text-center py-4">
-                <p class="text-muted">No products available yet. <a href="{% url 'accounts:register' %}">Register as seller</a> to add products.</p>
+            <div class="col-12 text-center py-5">
+                <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                <p class="text-muted mb-0">No products available yet. <a href="{% url 'accounts:register' %}">Register as a seller</a> to list your farm products.</p>
             </div>
             {% endfor %}
         </div>
@@ -313,70 +310,75 @@
 <!-- Featured Farms -->
 <section class="py-5">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="fw-bold mb-0">Featured Farms</h2>
-            <a href="{% url 'farms:farm_list' %}" class="btn btn-outline-success">All Farms</a>
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <span class="text-success fw-semibold small text-uppercase">Trusted Partners</span>
+                <h2 class="fw-bold mb-0 mt-1">Verified Poultry Farms</h2>
+            </div>
+            <a href="{% url 'farms:farm_list' %}" class="btn btn-outline-success rounded-pill px-4">
+                All Farms <i class="fas fa-arrow-right ms-1"></i>
+            </a>
         </div>
         <div class="row g-4">
             {% for farm in featured_farms %}
-            <div class="col-md-4 col-lg-3">
+            <div class="col-md-6 col-lg-4">
                 <div class="farm-card card h-100">
                     {% if farm.farm_image %}
                     <img src="{{ farm.farm_image.url }}" class="farm-img" alt="{{ farm.farm_name }}">
                     {% else %}
-                    <div class="farm-img img-placeholder"><i class="fas fa-tractor" style="font-size: 2.5rem; color: #2d6a4f;"></i></div>
+                    <div class="farm-img img-placeholder"><i class="fas fa-tractor fa-3x text-success opacity-75"></i></div>
                     {% endif %}
-                    <div class="card-body">
-                        <h6 class="fw-bold mb-1">{{ farm.farm_name }}</h6>
-                        <p class="text-muted small mb-2"><i class="fas fa-map-marker-alt me-1"></i>{{ farm.location }}</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <small class="text-success"><i class="fas fa-box me-1"></i>{{ farm.get_total_products }} products</small>
-                            <a href="{% url 'farms:farm_detail' farm.pk %}" class="btn btn-outline-success btn-sm">Visit</a>
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <h6 class="fw-bold mb-0">{{ farm.farm_name }}</h6>
+                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill"><i class="fas fa-check-circle me-1"></i>Verified</span>
+                        </div>
+                        <p class="text-muted small mb-3"><i class="fas fa-map-marker-alt me-1 text-danger"></i>{{ farm.location }}</p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                            <small class="text-success fw-semibold"><i class="fas fa-box me-1"></i>{{ farm.get_total_products }} products</small>
+                            <a href="{% url 'farms:farm_detail' farm.pk %}" class="btn btn-outline-success btn-sm rounded-pill px-3">Visit Farm</a>
                         </div>
                     </div>
                 </div>
             </div>
             {% empty %}
             <div class="col-12 text-center py-4">
-                <p class="text-muted">No verified farms yet.</p>
+                <p class="text-muted mb-0">No verified farms yet.</p>
             </div>
             {% endfor %}
         </div>
     </div>
 </section>
 
-<!-- Why Choose Us (No Emojis, Professional Icons) -->
-<section class="py-5 bg-success text-white">
+<!-- Why Choose Us -->
+<section class="py-4">
     <div class="container">
-        <h2 class="fw-bold text-center mb-5">Why Choose Us?</h2>
-        <div class="row g-4 text-center">
-            <div class="col-md-3">
-                <div class="feature-icon mx-auto">
-                    <i class="fas fa-check-circle fa-2x"></i>
-                </div>
-                <h5 class="fw-bold">Verified Farms</h5>
-                <p class="opacity-75">All farms are verified by our admin team for quality assurance.</p>
+        <div class="why-section text-white p-4 p-lg-5 shadow-lg">
+            <div class="text-center mb-5">
+                <span class="text-warning fw-semibold small text-uppercase">Our Promise</span>
+                <h2 class="fw-bold mt-1">Why Choose PoultryFarm?</h2>
             </div>
-            <div class="col-md-3">
-                <div class="feature-icon mx-auto">
-                    <i class="fas fa-leaf fa-2x"></i>
+            <div class="row g-4 text-center">
+                <div class="col-md-3 col-6">
+                    <div class="feature-icon"><i class="fas fa-check-circle"></i></div>
+                    <h6 class="fw-bold">Verified Farms</h6>
+                    <p class="small text-white-50 mb-0">Every farm is inspected and verified for hygiene and quality.</p>
                 </div>
-                <h5 class="fw-bold">Fresh Products</h5>
-                <p class="opacity-75">Products sourced directly from farms, ensuring freshness.</p>
-            </div>
-            <div class="col-md-3">
-                <div class="feature-icon mx-auto">
-                    <i class="fas fa-mobile-alt fa-2x"></i>
+                <div class="col-md-3 col-6">
+                    <div class="feature-icon"><i class="fas fa-leaf"></i></div>
+                    <h6 class="fw-bold">Farm-Fresh Quality</h6>
+                    <p class="small text-white-50 mb-0">Sourced directly from local farmers with zero middlemen.</p>
                 </div>
-                <h5 class="fw-bold">Easy Payment</h5>
-                <p class="opacity-75">Pay easily via bKash or Nagad mobile banking.</p>
-            </div>
-            <div class="col-md-3">
-                <div class="feature-icon mx-auto">
-                    <i class="fas fa-shipping-fast fa-2x"></i>
+                <div class="col-md-3 col-6">
+                    <div class="feature-icon"><i class="fas fa-mobile-alt"></i></div>
+                    <h6 class="fw-bold">Easy Payments</h6>
+                    <p class="small text-white-50 mb-0">Pay seamlessly via bKash or Nagad mobile banking.</p>
                 </div>
-                <h5 class="fw-bold">Fast Delivery</h5>
-                <p class="opacity-75">Quick delivery to your doorstep from local farms.</p>
+                <div class="col-md-3 col-6">
+                    <div class="feature-icon"><i class="fas fa-shipping-fast"></i></div>
+                    <h6 class="fw-bold">Fast Delivery</h6>
+                    <p class="small text-white-50 mb-0">Reliable doorstep delivery from nearby verified farms.</p>
+                </div>
             </div>
         </div>
     </div>

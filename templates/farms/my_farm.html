@@ -1,339 +1,285 @@
 {% extends 'base.html' %}
-{% block title %}My Farm - {{ farm.farm_name }}{% endblock %}
+{% block title %}My Farm - {{ farm.farm_name }} | PoultryFarm{% endblock %}
 
 {% block extra_css %}
 <style>
-    /* Stats Card Glass */
-    .stat-card-glass {
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(4px);
-        border-radius: 1.25rem;
-        border: 1px solid rgba(0, 0, 0, 0.04);
-        transition: all 0.2s ease;
-        padding: 1.25rem;
-        text-align: center;
+    .myfarm-banner {
+        background: radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.18), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 60%, #be123c 100%);
+        border-radius: 22px;
+        color: #ffffff;
     }
-    .stat-card-glass:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 20px -10px rgba(0, 0, 0, 0.1);
+    .myfarm-avatar {
+        width: 92px;
+        height: 92px;
+        object-fit: cover;
+        border-radius: 18px;
+        border: 3px solid rgba(252, 211, 77, 0.65);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
     }
-    .stat-icon {
+    .myfarm-avatar-placeholder {
+        width: 92px;
+        height: 92px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 2px solid rgba(252, 211, 77, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
         font-size: 2rem;
-        margin-bottom: 0.5rem;
-        display: inline-block;
     }
-    .stat-number {
-        font-size: 1.8rem;
-        font-weight: 800;
-        margin-bottom: 0.25rem;
-    }
-    .stat-label {
-        font-size: 0.8rem;
-        color: #6c757d;
-        font-weight: 500;
-    }
-    
-    /* Product Card Glass */
-    .product-card-glass {
-        background: rgba(255, 255, 255, 0.95);
-        border-radius: 1rem;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        transition: all 0.25s ease;
-        overflow: hidden;
+    .kpi-tile {
+        background: #ffffff;
+        border: 1px solid rgba(159, 18, 57, 0.1);
+        border-radius: 18px;
+        padding: 1.25rem;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
         height: 100%;
     }
-    .product-card-glass:hover {
+    .kpi-tile:hover {
         transform: translateY(-3px);
-        box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.12);
+        box-shadow: 0 10px 24px rgba(107, 15, 38, 0.1);
     }
-    .product-img {
-        height: 140px;
-        object-fit: cover;
-        width: 100%;
-    }
-    .product-img-placeholder {
-        height: 140px;
-        background: linear-gradient(135deg, #e8f5e9, #c8e6d9);
+    .kpi-icon-box {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
-    }
-    
-    /* Farm Header Glass */
-    .farm-header-glass {
-        background: rgba(255, 255, 255, 0.96);
-        backdrop-filter: blur(4px);
-        border-radius: 1.5rem;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        overflow: hidden;
-    }
-    .farm-avatar {
-        width: 90px;
-        height: 90px;
-        object-fit: cover;
-        border-radius: 1rem;
-        border: 2px solid #1b5e3f;
-    }
-    .farm-avatar-placeholder {
-        width: 90px;
-        height: 90px;
-        border-radius: 1rem;
-        background: rgba(27, 94, 63, 0.1);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    
-    /* Post Creation Card */
-    .post-card-glass {
-        background: rgba(255, 255, 255, 0.96);
-        backdrop-filter: blur(4px);
-        border-radius: 1.25rem;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-    }
-    
-    /* Button Styles */
-    .btn-outline-glass {
-        border: 1px solid #1b5e3f;
-        background: transparent;
-        color: #1b5e3f;
-        border-radius: 2rem;
-        padding: 0.4rem 1.2rem;
-        transition: all 0.2s;
-    }
-    .btn-outline-glass:hover {
-        background: #1b5e3f;
-        color: white;
-    }
-    .btn-glass-success {
-        background: linear-gradient(135deg, #1b5e3f 0%, #2d7a55 100%);
-        border: none;
-        border-radius: 2rem;
-        padding: 0.5rem 1.5rem;
-        font-weight: 600;
-        transition: all 0.2s;
-    }
-    .btn-glass-success:hover {
-        transform: scale(0.98);
-        box-shadow: 0 4px 12px rgba(27, 94, 63, 0.3);
-    }
-    
-    /* Badge Styles */
-    .badge-verified {
-        background: #1b5e3f;
-        color: white;
-        padding: 0.3rem 0.8rem;
-        border-radius: 2rem;
-        font-size: 0.7rem;
-        font-weight: 600;
-    }
-    .badge-pending {
-        background: #f5b042;
-        color: #2d2a24;
-        padding: 0.3rem 0.8rem;
-        border-radius: 2rem;
-        font-size: 0.7rem;
-        font-weight: 600;
-    }
-    .badge-active {
-        background: #1b5e3f;
-        color: white;
-    }
-    .badge-inactive {
-        background: #9ca3af;
-        color: white;
+        font-size: 1.25rem;
+        flex-shrink: 0;
     }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container py-4">
-    <!-- Farm Header Glass Card -->
-    <div class="farm-header-glass mb-4">
-        <div class="p-4">
-            <div class="row align-items-center">
-                <div class="col-auto">
-                    {% if farm.farm_image %}
-                    <img src="{{ farm.farm_image.url }}" class="farm-avatar" alt="{{ farm.farm_name }}">
+    <!-- Hero Banner -->
+    <div class="myfarm-banner p-4 p-lg-5 mb-4 shadow-sm">
+        <div class="row align-items-center g-4">
+            <div class="col-auto">
+                {% if farm.farm_image %}
+                <img src="{{ farm.farm_image.url }}" class="myfarm-avatar" alt="{{ farm.farm_name }}">
+                {% else %}
+                <div class="myfarm-avatar-placeholder">
+                    <i class="fas fa-tractor text-warning"></i>
+                </div>
+                {% endif %}
+            </div>
+            <div class="col">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h2 class="fw-bold mb-0">{{ farm.farm_name }}</h2>
+                    {% if farm.is_verified %}
+                    <span class="badge bg-white bg-opacity-15 text-warning rounded-pill px-3 py-1">
+                        <i class="fas fa-check-circle me-1"></i>Verified Farm
+                    </span>
                     {% else %}
-                    <div class="farm-avatar-placeholder">
-                        <i class="fas fa-tractor fa-2x" style="color: #1b5e3f;"></i>
-                    </div>
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1">
+                        <i class="fas fa-clock me-1"></i>Pending Verification
+                    </span>
                     {% endif %}
                 </div>
-                <div class="col">
-                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                        <h4 class="fw-bold mb-0">{{ farm.farm_name }}</h4>
-                        {% if farm.is_verified %}
-                        <span class="badge-verified"><i class="fas fa-check-circle me-1"></i> Verified</span>
-                        {% else %}
-                        <span class="badge-pending"><i class="fas fa-clock me-1"></i> Pending</span>
-                        {% endif %}
-                    </div>
-                    <p class="text-muted mb-1 small"><i class="fas fa-map-marker-alt me-1" style="color: #1b5e3f;"></i>{{ farm.location }}</p>
-                    <p class="text-muted mb-0 small"><i class="fas fa-phone-alt me-1" style="color: #1b5e3f;"></i>{{ farm.contact_number }}</p>
-                </div>
-                <div class="col-auto mt-3 mt-sm-0">
-                    <div class="d-flex gap-2">
-                        <a href="{% url 'farms:edit_farm' %}" class="btn-outline-glass text-decoration-none">
-                            <i class="fas fa-pen me-1"></i>Edit
-                        </a>
-                        <a href="{% url 'farms:farm_detail' farm.pk %}" class="btn-glass-success text-white text-decoration-none">
-                            <i class="fas fa-eye me-1"></i>Public View
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Stats Row -->
-    <div class="row g-4 mb-4">
-        <div class="col-6 col-md-3">
-            <div class="stat-card-glass">
-                <div class="stat-icon">
-                    <i class="fas fa-box" style="color: #1b5e3f;"></i>
-                </div>
-                <div class="stat-number text-success">{{ products.count }}</div>
-                <div class="stat-label">Total Products</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="stat-card-glass">
-                <div class="stat-icon">
-                    <i class="fas fa-check-circle" style="color: #0d6efd;"></i>
-                </div>
-                <div class="stat-number text-primary">{{ products.filter.is_available.count|default:0 }}</div>
-                <div class="stat-label">Active Products</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="stat-card-glass">
-                <div class="stat-icon">
-                    <i class="fas fa-shopping-cart" style="color: #f5b042;"></i>
-                </div>
-                <div class="stat-number text-warning">{{ request.user.received_orders.count }}</div>
-                <div class="stat-label">Total Orders</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="stat-card-glass">
-                <div class="stat-icon">
-                    <i class="fas fa-star" style="color: #dc2626;"></i>
-                </div>
-                <div class="stat-number text-danger">{{ farm.get_rating|default:"0.0" }}</div>
-                <div class="stat-label">Farm Rating</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Products Section -->
-    <div class="mt-4">
-        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-            <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
-                <i class="fas fa-cubes" style="color: #1b5e3f;"></i>
-                <span>My Products</span>
-            </h5>
-            <a href="{% url 'products:add_product' %}" class="btn-glass-success text-white text-decoration-none">
-                <i class="fas fa-plus me-1"></i>Add Product
-            </a>
-        </div>
-        
-        <div class="row g-3">
-            {% for product in products %}
-            <div class="col-md-6 col-lg-4">
-                <div class="product-card-glass">
-                    {% with product.get_primary_image as img %}
-                    {% if img %}
-                    <img src="{{ img.image.url }}" class="product-img" alt="{{ product.name }}">
-                    {% else %}
-                    <div class="product-img-placeholder">
-                        {% if product.category == 'egg' %}
-                        <i class="fas fa-circle" style="font-size: 2.5rem; color: #f5b042;"></i>
-                        {% elif product.category == 'desi_murgi' %}
-                        <i class="fas fa-drumstick-bite" style="font-size: 2.5rem; color: #2d6a4f;"></i>
-                        {% else %}
-                        <i class="fas fa-kiwi-bird" style="font-size: 2.5rem; color: #2d6a4f;"></i>
-                        {% endif %}
-                    </div>
+                <div class="d-flex flex-wrap gap-3 small text-white-50 mt-2">
+                    <span><i class="fas fa-map-marker-alt me-1 text-warning"></i>{{ farm.location }}</span>
+                    {% if farm.contact_number %}
+                    <span><i class="fas fa-phone-alt me-1 text-warning"></i>{{ farm.contact_number }}</span>
                     {% endif %}
-                    {% endwith %}
-                    
-                    <div class="p-3">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <div class="flex-grow-1">
-                                <h6 class="fw-bold mb-1">{{ product.name }}</h6>
-                                <span class="badge bg-success bg-opacity-75 text-white px-2 py-1 mb-2 d-inline-block" style="font-size: 0.7rem;">
-                                    {{ product.get_category_display }}
-                                </span>
-                            </div>
-                            <span class="badge {% if product.is_available %}badge-active{% else %}badge-inactive{% endif %} px-2 py-1" style="font-size: 0.7rem;">
-                                {% if product.is_available %}Active{% else %}Inactive{% endif %}
-                            </span>
-                        </div>
-                        
-                        <div class="mb-2">
-                            <span class="fw-bold text-success fs-5">৳{{ product.price }}</span>
-                            <small class="text-muted"> / {{ product.get_unit_display }}</small>
-                        </div>
-                        
-                        <div class="small text-muted mb-3">
-                            <i class="fas fa-weight-hanging me-1"></i>Stock: {{ product.quantity }}
-                        </div>
-                        
-                        <div class="d-flex gap-2">
-                            <a href="{% url 'products:edit_product' product.pk %}" class="btn-outline-glass text-decoration-none text-center flex-fill" style="padding: 0.35rem;">
-                                <i class="fas fa-edit"></i> Edit
-                            </a>
-                            <form method="post" action="{% url 'products:delete_product' product.pk %}" class="flex-fill" onsubmit="return confirm('Delete this product? This action cannot be undone.')">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-danger w-100" style="border-radius: 2rem; padding: 0.35rem;">
-                                    <i class="fas fa-trash-alt"></i> Delete
-                                </button>
-                            </form>
-                        </div>
-                    </div>
                 </div>
             </div>
-            {% empty %}
-            <div class="col-12">
-                <div class="text-center py-5 bg-light rounded-4">
-                    <i class="fas fa-store-slash fa-3x text-muted mb-3"></i>
-                    <p class="text-muted mb-2">No products added yet.</p>
-                    <a href="{% url 'products:add_product' %}" class="btn-glass-success text-white text-decoration-none">
-                        <i class="fas fa-plus me-1"></i>Add Your First Product
+            <div class="col-md-auto">
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'farms:edit_farm' %}" class="btn btn-outline-light-custom px-3">
+                        <i class="fas fa-pen me-1"></i>Edit Farm
+                    </a>
+                    <a href="{% url 'orders:order_list' %}" class="btn btn-outline-light-custom px-3">
+                        <i class="fas fa-receipt me-1"></i>Orders
+                    </a>
+                    <a href="{% url 'farms:farm_detail' farm.pk %}" class="btn btn-warning-custom px-3">
+                        <i class="fas fa-eye me-1"></i>Public View
                     </a>
                 </div>
             </div>
-            {% endfor %}
         </div>
     </div>
 
-    <!-- Create Farm Update Post -->
-    <div class="mt-4">
-        <div class="post-card-glass">
-            <div class="p-4">
-                <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
-                    <i class="fas fa-pen-fancy" style="color: #1b5e3f;"></i>
-                    <span>Create Farm Update</span>
-                </h6>
+    <!-- KPI Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="kpi-tile d-flex align-items-center gap-3">
+                <div class="kpi-icon-box bg-success bg-opacity-10 text-success">
+                    <i class="fas fa-box"></i>
+                </div>
+                <div>
+                    <div class="fs-3 fw-bold text-dark lh-1">{{ products.count }}</div>
+                    <div class="small text-secondary mt-1">Total Products</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-tile d-flex align-items-center gap-3">
+                <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div>
+                    <div class="fs-3 fw-bold text-dark lh-1">{{ active_products_count }}</div>
+                    <div class="small text-secondary mt-1">Active Listings</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-tile d-flex align-items-center gap-3">
+                <div class="kpi-icon-box bg-warning bg-opacity-25 text-dark">
+                    <i class="fas fa-shopping-bag text-warning"></i>
+                </div>
+                <div>
+                    <div class="fs-3 fw-bold text-dark lh-1">{{ request.user.received_orders.count }}</div>
+                    <div class="small text-secondary mt-1">Total Orders</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-tile d-flex align-items-center gap-3">
+                <div class="kpi-icon-box bg-danger bg-opacity-10 text-danger">
+                    <i class="fas fa-star"></i>
+                </div>
+                <div>
+                    <div class="fs-3 fw-bold text-dark lh-1">{{ farm.get_rating|default:"0.0" }}</div>
+                    <div class="small text-secondary mt-1">Farm Rating</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left: Products Management -->
+        <div class="col-lg-8">
+            <div class="surface-card p-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 pb-3 border-bottom">
+                    <div>
+                        <h4 class="fw-bold text-dark mb-0"><i class="fas fa-cubes me-2 text-success"></i>My Products</h4>
+                        <small class="text-secondary">Manage pricing, stock, and availability</small>
+                    </div>
+                    <a href="{% url 'products:add_product' %}" class="btn btn-brand rounded-pill px-4">
+                        <i class="fas fa-plus me-1"></i>Add Product
+                    </a>
+                </div>
+
+                <div class="row g-3">
+                    {% for product in products %}
+                    <div class="col-sm-6">
+                        <div class="card product-card">
+                            <div class="card-img-wrap" style="height:165px;">
+                                {% with product.get_primary_image as img %}
+                                {% if img %}
+                                <img src="{{ img.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                                {% else %}
+                                <div class="w-100 h-100 img-placeholder">
+                                    {% if product.category == 'egg' %}
+                                    <i class="fas fa-egg fa-3x text-warning"></i>
+                                    {% elif product.category == 'desi_murgi' %}
+                                    <i class="fas fa-drumstick-bite fa-3x text-success"></i>
+                                    {% else %}
+                                    <i class="fas fa-kiwi-bird fa-3x text-success"></i>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                                {% endwith %}
+                                <span class="badge bg-success position-absolute top-0 start-0 m-2 rounded-pill">{{ product.get_category_display }}</span>
+                                <span class="badge {% if product.is_available %}bg-success{% else %}bg-secondary{% endif %} position-absolute top-0 end-0 m-2 rounded-pill">
+                                    {% if product.is_available %}Active{% else %}Inactive{% endif %}
+                                </span>
+                            </div>
+
+                            <div class="card-body d-flex flex-column">
+                                <h6 class="fw-bold text-dark mb-1 text-truncate">{{ product.name }}</h6>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <span class="fw-bold text-success fs-5">৳{{ product.price }}</span>
+                                        <small class="text-muted">/{{ product.get_unit_display }}</small>
+                                    </div>
+                                    <small class="text-secondary"><i class="fas fa-boxes me-1"></i>Stock: {{ product.quantity }}</small>
+                                </div>
+
+                                <div class="d-flex gap-2 mt-auto">
+                                    <a href="{% url 'products:edit_product' product.pk %}" class="btn btn-sm btn-outline-success rounded-pill flex-fill">
+                                        <i class="fas fa-edit me-1"></i>Edit
+                                    </a>
+                                    <form method="post" action="{% url 'products:delete_product' product.pk %}" class="flex-fill" onsubmit="return confirm('Delete this product?')">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill w-100">
+                                            <i class="fas fa-trash-alt me-1"></i>Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-12 text-center py-5">
+                        <i class="fas fa-store-slash fa-3x text-muted opacity-50 mb-3"></i>
+                        <h6 class="fw-bold text-muted">No products listed yet</h6>
+                        <p class="text-secondary small mb-3">Add your first poultry product to start receiving orders.</p>
+                        <a href="{% url 'products:add_product' %}" class="btn btn-brand rounded-pill px-4">
+                            <i class="fas fa-plus me-1"></i>Add Your First Product
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Create Farm Update Post -->
+        <div class="col-lg-4">
+            <div class="surface-card p-4 sticky-top" style="top: 88px; z-index: 10;">
+                <h5 class="fw-bold text-dark mb-1"><i class="fas fa-pen-fancy me-2 text-success"></i>Post Farm Update</h5>
+                <p class="text-secondary small mb-3">Share fresh arrivals or farm news on the Community Feed.</p>
+
                 <form method="post" action="{% url 'social:create_post' %}" enctype="multipart/form-data">
                     {% csrf_token %}
                     <div class="mb-3">
-                        <textarea name="content" class="form-control" rows="3" placeholder="Share an update about your farm, new arrivals, or offers..." style="border-radius: 1rem; border: 1px solid #e2e8f0;"></textarea>
+                        <textarea name="content" class="form-control" rows="4" placeholder="Announce fresh Desi Murgi, new egg batches, or special offers..." required></textarea>
                     </div>
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="fas fa-image text-muted"></i>
-                            <input type="file" name="image" class="form-control form-control-sm" style="width: auto;" accept="image/*">
-                        </div>
-                        <button type="submit" class="btn-glass-success text-white">
-                            <i class="fas fa-paper-plane me-1"></i>Post Update
-                        </button>
+                    <div id="myfarm-post-preview-wrap" class="d-none mb-3 position-relative">
+                        <img id="myfarm-post-preview-img" src="" class="w-100 rounded-3 border" style="max-height:160px;object-fit:cover;" alt="Preview">
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-secondary">Attach Photo (Optional)</label>
+                        <input type="file" name="image" class="form-control form-control-sm" accept="image/*" onchange="previewMyFarmPost(this)">
+                    </div>
+                    <button type="submit" class="btn btn-brand w-100 py-2">
+                        <i class="fas fa-paper-plane me-2"></i>Publish Update
+                    </button>
                 </form>
+
+                <hr class="my-4">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'social:feed' %}?farm={{ farm.pk }}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                        <i class="fas fa-rss me-1"></i>View My Farm Posts
+                    </a>
+                </div>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewMyFarmPost(input) {
+    const wrap = document.getElementById('myfarm-post-preview-wrap');
+    const img = document.getElementById('myfarm-post-preview-img');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            img.src = e.target.result;
+            wrap.classList.remove('d-none');
+        };
+        reader.readAsDataURL(input.files[0]);
+    } else {
+        wrap.classList.add('d-none');
+    }
+}
+</script>
 {% endblock %}

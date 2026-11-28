@@ -1,126 +1,415 @@
 {% extends 'base.html' %}
 {% load social_tags %}
-{% block title %}Farm Feed{% endblock %}
+{% block title %}Community Farm Feed | PoultryFarm{% endblock %}
+
+{% block extra_css %}
+<style>
+    .feed-banner {
+        background: radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.2), transparent 45%),
+                    linear-gradient(135deg, #6b0f26 0%, #9f1239 65%, #be123c 100%);
+        border-radius: 22px;
+        color: #ffffff;
+    }
+    .feed-search {
+        background: rgba(255, 255, 255, 0.96);
+        border-radius: 999px;
+        padding: 4px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+    .feed-search .form-control {
+        border: none;
+        background: transparent;
+        box-shadow: none !important;
+        padding-left: 1rem;
+    }
+    .composer-upload-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.42rem 0.9rem;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        transition: all 0.2s;
+    }
+    .composer-upload-btn:hover {
+        background: #fff1f2;
+        color: #9f1239;
+    }
+    .post-card-pro {
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 18px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+        transition: box-shadow 0.25s ease, transform 0.25s ease;
+    }
+    .post-card-pro:hover {
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+    .post-media {
+        width: 100%;
+        max-height: 440px;
+        object-fit: cover;
+        border-radius: 14px;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .post-action-btn {
+        border: none;
+        background: transparent;
+        color: #64748b;
+        padding: 0.5rem 0.9rem;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: all 0.2s;
+        flex: 1;
+        text-align: center;
+    }
+    .post-action-btn:hover {
+        background: #f1f5f9;
+        color: #9f1239;
+    }
+    .post-action-btn.liked {
+        color: #dc2626 !important;
+        background: #fef2f2;
+    }
+    .sidebar-farm-item {
+        padding: 0.65rem 0.75rem;
+        border-radius: 12px;
+        transition: background 0.15s;
+        text-decoration: none;
+        color: inherit;
+    }
+    .sidebar-farm-item:hover,
+    .sidebar-farm-item.active {
+        background: #fff1f2;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-4">
-    <div class="row justify-content-center">
-        <div class="col-lg-7">
-            <h4 class="fw-bold mb-4"><i class="fas fa-rss me-2 text-success"></i>Farm Feed</h4>
+    <!-- Hero Banner -->
+    <div class="feed-banner p-4 p-lg-5 mb-4 shadow-sm">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <div class="d-inline-flex align-items-center gap-2 bg-white bg-opacity-10 border border-white border-opacity-25 rounded-pill px-3 py-1 small fw-semibold mb-3">
+                    <i class="fas fa-seedling text-warning"></i>
+                    <span>Direct From Local Farmers</span>
+                </div>
+                <h2 class="fw-bold mb-2">Community Farm Feed</h2>
+                <p class="text-white-50 mb-0">
+                    Follow verified poultry farms, catch fresh harvest announcements, and connect directly with trusted sellers across Bangladesh.
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <form method="GET" class="feed-search d-flex align-items-center mb-3">
+                    {% if selected_farm %}
+                    <input type="hidden" name="farm" value="{{ selected_farm.pk }}">
+                    {% endif %}
+                    <input type="text" name="q" class="form-control" placeholder="Search updates, farms, farmers..." value="{{ query }}">
+                    <button type="submit" class="btn btn-warning-custom px-4">
+                        <i class="fas fa-search me-1"></i>Search
+                    </button>
+                </form>
+                <div class="d-flex justify-content-lg-end gap-4 small text-white-50">
+                    <span><strong class="text-white">{{ total_posts }}</strong> Farm Updates</span>
+                    <span><strong class="text-white">{{ verified_farms.count }}</strong> Verified Farms</span>
+                </div>
+            </div>
+        </div>
+    </div>
 
+    {% if query or selected_farm %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 surface-card px-3 py-2 mb-4">
+        <div class="small">
+            <i class="fas fa-filter text-success me-2"></i>
+            Showing posts
+            {% if selected_farm %} from <strong>{{ selected_farm.farm_name }}</strong>{% endif %}
+            {% if query %} matching <strong>"{{ query }}"</strong>{% endif %}
+            <span class="text-muted ms-1">({{ posts.count }} found)</span>
+        </div>
+        <a href="{% url 'social:feed' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Clear Filter</a>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Main Feed Column -->
+        <div class="col-lg-8">
             {% if user.is_authenticated and user.is_seller %}
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body">
-                    <form method="post" action="{% url 'social:create_post' %}" enctype="multipart/form-data">
-                        {% csrf_token %}
-                        <div class="d-flex gap-3 align-items-start">
-                            {% if user.profile_image %}
-                            <img src="{{ user.profile_image.url }}" class="rounded-circle" width="42" height="42" style="object-fit:cover;flex-shrink:0">
-                            {% else %}
-                            <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:42px;height:42px;flex-shrink:0">{{ user.full_name|first|upper }}</div>
-                            {% endif %}
-                            <div class="flex-grow-1">
-                                <textarea name="content" class="form-control mb-2" rows="3" placeholder="Share a farm update..."></textarea>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <input type="file" name="image" class="form-control form-control-sm w-auto" accept="image/*">
-                                    <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-paper-plane me-1"></i>Post</button>
-                                </div>
+            <div class="surface-card p-4 mb-4">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="fas fa-pen-nib text-success"></i>
+                    <h6 class="fw-bold mb-0">Share a Farm Update</h6>
+                </div>
+                <form method="post" action="{% url 'social:create_post' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'social:feed' %}">
+                    <div class="d-flex gap-3 align-items-start">
+                        {% if user.profile_image %}
+                        <img src="{{ user.profile_image.url }}" class="rounded-circle" width="46" height="46" style="object-fit:cover;flex-shrink:0">
+                        {% else %}
+                        <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:46px;height:46px;flex-shrink:0">{{ user.full_name|first|upper }}</div>
+                        {% endif %}
+                        <div class="flex-grow-1">
+                            <textarea name="content" class="form-control mb-3" rows="3" placeholder="Announce fresh Desi Murgi, new egg batches, or special farm offers..." required></textarea>
+                            <div id="composer-preview-wrap" class="d-none mb-3 position-relative">
+                                <img id="composer-preview-img" src="" class="rounded-3 border" style="max-height:180px;object-fit:cover;" alt="Preview">
+                                <button type="button" class="btn btn-sm btn-dark rounded-circle position-absolute top-0 start-0 m-2" onclick="clearComposerImage()" title="Remove image">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <label class="composer-upload-btn mb-0">
+                                    <i class="fas fa-image text-success"></i>
+                                    <span id="composer-file-label">Add Photo</span>
+                                    <input type="file" name="image" id="composer-image-input" class="d-none" accept="image/*" onchange="previewComposerImage(this)">
+                                </label>
+                                <button type="submit" class="btn btn-brand px-4 rounded-pill">
+                                    <i class="fas fa-paper-plane me-2"></i>Publish Update
+                                </button>
                             </div>
                         </div>
-                    </form>
-                </div>
+                    </div>
+                </form>
             </div>
             {% endif %}
 
             {% for post in posts %}
-            <div class="post-card card">
-                <div class="card-body">
-                    <!-- Post Header -->
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="d-flex align-items-center gap-2">
+            <article class="post-card-pro mb-4">
+                <div class="p-4">
+                    <!-- Author Header -->
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-3">
                             {% if post.seller.profile_image %}
-                            <img src="{{ post.seller.profile_image.url }}" class="rounded-circle" width="40" height="40" style="object-fit:cover">
+                            <img src="{{ post.seller.profile_image.url }}" class="rounded-circle border" width="46" height="46" style="object-fit:cover">
                             {% else %}
-                            <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:40px;height:40px">{{ post.seller.full_name|first|upper }}</div>
+                            <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center fw-bold fs-5" style="width:46px;height:46px">{{ post.seller.full_name|first|upper }}</div>
                             {% endif %}
                             <div>
-                                <div class="fw-bold">{{ post.seller.full_name }}</div>
-                                {% if post.seller.has_farm_profile %}
-                                <a href="{% url 'farms:farm_detail' post.seller.farm_profile.pk %}" class="text-success small text-decoration-none">
-                                    <i class="fas fa-tractor me-1"></i>{{ post.seller.farm_profile.farm_name }}
-                                </a>
-                                {% endif %}
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span class="fw-bold text-dark">{{ post.seller.full_name }}</span>
+                                    {% if post.seller.has_farm_profile and post.seller.farm_profile.is_verified %}
+                                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-1" style="font-size:0.72rem;">
+                                        <i class="fas fa-check-circle me-1"></i>Verified Farm
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex align-items-center gap-2 small text-muted mt-1">
+                                    {% if post.seller.has_farm_profile %}
+                                    <a href="{% url 'farms:farm_detail' post.seller.farm_profile.pk %}" class="text-success fw-medium text-decoration-none">
+                                        <i class="fas fa-tractor me-1"></i>{{ post.seller.farm_profile.farm_name }}
+                                    </a>
+                                    <span>&middot;</span>
+                                    {% endif %}
+                                    <span title="{{ post.created_at|date:'M d, Y H:i' }}">{{ post.created_at|timesince }} ago</span>
+                                </div>
                             </div>
                         </div>
+
                         <div class="d-flex align-items-center gap-2">
-                            <small class="text-muted">{{ post.created_at|date:"M d, Y" }}</small>
+                            {% if user.is_authenticated and user.pk != post.seller.pk %}
+                            <a href="{% url 'chat:chat_detail' post.seller.pk %}" class="btn btn-sm btn-outline-success rounded-pill px-3" title="Message Seller">
+                                <i class="fas fa-comment-dots me-1"></i>Message
+                            </a>
+                            {% endif %}
                             {% if user.is_authenticated and user.pk == post.seller.pk %}
-                            <form method="post" action="{% url 'social:delete_post' post.pk %}" onsubmit="return confirm('Delete post?')">
+                            <form method="post" action="{% url 'social:delete_post' post.pk %}" onsubmit="return confirm('Delete this post?')">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                                <input type="hidden" name="next" value="{% url 'social:feed' %}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" title="Delete post">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </form>
                             {% endif %}
                         </div>
                     </div>
 
-                    <!-- Post Content -->
-                    <p class="mb-2">{{ post.content }}</p>
+                    <!-- Post Body -->
+                    <p class="mb-3 lh-base text-dark" style="font-size:0.97rem; white-space:pre-line;">{{ post.content }}</p>
                     {% if post.image %}
-                    <img src="{{ post.image.url }}" class="w-100 rounded-3 mb-3" style="max-height:400px;object-fit:cover" alt="Post Image">
+                    <div class="mb-3">
+                        <img src="{{ post.image.url }}" class="post-media" alt="Farm update photo">
+                    </div>
                     {% endif %}
 
-                    <!-- Post Actions -->
-                    <div class="post-actions d-flex gap-3 border-top pt-2 mt-2">
+                    <!-- Action Bar -->
+                    <div class="d-flex align-items-center gap-1 border-top pt-2 mt-2">
                         {% if user.is_authenticated %}
                         {% with post|is_liked_by:user as already_liked %}
-                        <button onclick="likePost({{ post.pk }})" id="like-btn-{{ post.pk }}"
-                            class="{% if already_liked %}text-success{% endif %}">
+                        <button type="button" onclick="toggleFeedLike({{ post.pk }})" id="like-btn-{{ post.pk }}"
+                            class="post-action-btn {% if already_liked %}liked{% endif %}">
                             <i class="fas fa-heart me-1"></i>
                             <span id="like-count-{{ post.pk }}">{{ post.get_like_count }}</span> Likes
                         </button>
                         {% endwith %}
-                        <button data-bs-toggle="collapse" data-bs-target="#comments-{{ post.pk }}">
+                        <button type="button" class="post-action-btn" data-bs-toggle="collapse" data-bs-target="#comments-{{ post.pk }}">
                             <i class="fas fa-comment me-1"></i>
                             <span id="comment-count-{{ post.pk }}">{{ post.get_comment_count }}</span> Comments
                         </button>
                         {% else %}
-                        <span class="text-muted small"><i class="fas fa-heart me-1"></i>{{ post.get_like_count }} Likes</span>
-                        <span class="text-muted small"><i class="fas fa-comment me-1"></i>{{ post.get_comment_count }} Comments</span>
+                        <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="post-action-btn text-decoration-none">
+                            <i class="fas fa-heart me-1"></i>{{ post.get_like_count }} Likes
+                        </a>
+                        <button type="button" class="post-action-btn" data-bs-toggle="collapse" data-bs-target="#comments-{{ post.pk }}">
+                            <i class="fas fa-comment me-1"></i>{{ post.get_comment_count }} Comments
+                        </button>
                         {% endif %}
-                        <button onclick="navigator.share ? navigator.share({title:'{{ post.seller.full_name }}', url:window.location.href}) : (navigator.clipboard.writeText(window.location.href), alert('Link copied!'))">
-                            <i class="fas fa-share me-1"></i>Share
+                        <button type="button" class="post-action-btn" onclick="copyShareLink()">
+                            <i class="fas fa-share-alt me-1"></i>Share
                         </button>
                     </div>
 
-                    <!-- Comments Section -->
-                    <div class="collapse mt-3" id="comments-{{ post.pk }}">
+                    <!-- Comments -->
+                    <div class="collapse mt-3 pt-3 border-top" id="comments-{{ post.pk }}">
                         <div id="comments-list-{{ post.pk }}">
                             {% for comment in post.comments.all %}
-                            <div class="d-flex gap-2 mb-2">
-                                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style="width:30px;height:30px;font-size:0.8rem;flex-shrink:0">{{ comment.user.full_name|first|upper }}</div>
+                            <div class="d-flex gap-2 mb-2 align-items-start">
+                                <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center fw-bold" style="width:32px;height:32px;font-size:0.8rem;flex-shrink:0">
+                                    {{ comment.user.full_name|first|upper }}
+                                </div>
                                 <div class="bg-light rounded-3 px-3 py-2 flex-grow-1">
-                                    <div class="fw-semibold small">{{ comment.user.full_name }}</div>
-                                    <div class="small">{{ comment.comment }}</div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-semibold small">{{ comment.user.full_name }}</span>
+                                        <small class="text-muted" style="font-size:0.72rem;">{{ comment.created_at|timesince }} ago</small>
+                                    </div>
+                                    <div class="small text-secondary mt-1">{{ comment.comment }}</div>
                                 </div>
                             </div>
                             {% endfor %}
                         </div>
                         {% if user.is_authenticated %}
-                        <div class="input-group mt-2">
-                            <input type="text" id="comment-input-{{ post.pk }}" class="form-control" placeholder="Write a comment...">
-                            <button class="btn btn-success" onclick="addComment({{ post.pk }})"><i class="fas fa-paper-plane"></i></button>
+                        <div class="input-group mt-3">
+                            <input type="text" id="comment-input-{{ post.pk }}" class="form-control" placeholder="Write a comment..." onkeydown="if(event.key==='Enter'){event.preventDefault();addComment({{ post.pk }});}">
+                            <button type="button" class="btn btn-brand px-3" onclick="addComment({{ post.pk }})"><i class="fas fa-paper-plane"></i></button>
+                        </div>
+                        {% else %}
+                        <div class="small text-muted mt-2">
+                            <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="text-success fw-semibold text-decoration-none">Sign in</a> to leave a comment.
                         </div>
                         {% endif %}
                     </div>
                 </div>
-            </div>
+            </article>
             {% empty %}
-            <div class="text-center py-5">
-                <i class="fas fa-rss fa-3x text-muted mb-3"></i>
-                <h5 class="text-muted">No posts yet</h5>
-                {% if user.is_seller %}<a href="{% url 'farms:my_farm' %}" class="btn btn-success mt-2">Create Your First Post</a>{% endif %}
+            <div class="surface-card text-center py-5 px-4">
+                <i class="fas fa-rss fa-3x text-muted opacity-50 mb-3"></i>
+                <h5 class="fw-bold text-muted">No farm updates found</h5>
+                <p class="text-muted small mb-3">Try clearing your filters or check back soon for new updates from our verified farms.</p>
+                {% if query or selected_farm %}
+                <a href="{% url 'social:feed' %}" class="btn btn-outline-success rounded-pill px-4">Show All Posts</a>
+                {% elif user.is_seller %}
+                <a href="{% url 'farms:my_farm' %}" class="btn btn-brand rounded-pill px-4">Go to My Farm</a>
+                {% endif %}
             </div>
             {% endfor %}
         </div>
+
+        <!-- Sticky Right Sidebar -->
+        <div class="col-lg-4">
+            <div class="sticky-top" style="top: 88px; z-index: 10;">
+                <!-- Verified Farms Spotlight -->
+                <div class="surface-card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="fas fa-tractor text-success me-2"></i>Verified Farms</h6>
+                        <a href="{% url 'farms:farm_list' %}" class="small text-success text-decoration-none fw-semibold">View All</a>
+                    </div>
+                    <div class="d-flex flex-column gap-1">
+                        {% for farm in verified_farms %}
+                        <div class="sidebar-farm-item d-flex align-items-center justify-content-between gap-2 {% if selected_farm and selected_farm.pk == farm.pk %}active{% endif %}">
+                            <a href="?farm={{ farm.pk }}" class="d-flex align-items-center gap-2 text-decoration-none text-dark min-w-0 flex-grow-1">
+                                <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center fw-bold" style="width:36px;height:36px;flex-shrink:0;">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="fw-semibold small text-truncate">{{ farm.farm_name }}</div>
+                                    <div class="text-muted text-truncate" style="font-size:0.75rem;">{{ farm.location }}</div>
+                                </div>
+                            </a>
+                            <a href="{% url 'farms:farm_detail' farm.pk %}" class="btn btn-sm btn-light border rounded-pill px-2 py-0" style="font-size:0.75rem;">Visit</a>
+                        </div>
+                        {% empty %}
+                        <p class="small text-muted mb-0">No verified farms yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Fresh Products Quick Shop -->
+                <div class="surface-card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="fas fa-shopping-bag text-warning me-2"></i>Fresh From Farms</h6>
+                        <a href="{% url 'products:product_list' %}" class="small text-success text-decoration-none fw-semibold">Shop All</a>
+                    </div>
+                    <div class="d-flex flex-column gap-3">
+                        {% for product in fresh_products %}
+                        <a href="{% url 'products:product_detail' product.pk %}" class="d-flex align-items-center gap-3 text-decoration-none text-dark">
+                            {% with product.get_primary_image as img %}
+                            {% if img %}
+                            <img src="{{ img.image.url }}" class="rounded-3 border" width="48" height="48" style="object-fit:cover;flex-shrink:0;">
+                            {% else %}
+                            <div class="rounded-3 img-placeholder" style="width:48px;height:48px;flex-shrink:0;"><i class="fas fa-drumstick-bite text-success"></i></div>
+                            {% endif %}
+                            {% endwith %}
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-semibold small text-truncate">{{ product.name }}</div>
+                                <div class="text-success fw-bold small">৳{{ product.price }} <span class="text-muted fw-normal">/{{ product.get_unit_display }}</span></div>
+                            </div>
+                            <i class="fas fa-chevron-right text-muted small"></i>
+                        </a>
+                        {% empty %}
+                        <p class="small text-muted mb-0">No products listed yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleFeedLike(postId) {
+    fetch(`/social/post/${postId}/like/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken, 'Content-Type': 'application/json' },
+    })
+    .then(r => r.json())
+    .then(data => {
+        const btn = document.getElementById(`like-btn-${postId}`);
+        const count = document.getElementById(`like-count-${postId}`);
+        if (btn) btn.classList.toggle('liked', data.liked);
+        if (count) count.textContent = data.count;
+    })
+    .catch(() => showToast('Could not update like. Please try again.', 'danger'));
+}
+
+function previewComposerImage(input) {
+    const wrap = document.getElementById('composer-preview-wrap');
+    const img = document.getElementById('composer-preview-img');
+    const label = document.getElementById('composer-file-label');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            img.src = e.target.result;
+            wrap.classList.remove('d-none');
+        };
+        reader.readAsDataURL(input.files[0]);
+        label.textContent = input.files[0].name.slice(0, 18);
+    }
+}
+
+function clearComposerImage() {
+    const input = document.getElementById('composer-image-input');
+    const wrap = document.getElementById('composer-preview-wrap');
+    const label = document.getElementById('composer-file-label');
+    if (input) input.value = '';
+    if (wrap) wrap.classList.add('d-none');
+    if (label) label.textContent = 'Add Photo';
+}
+</script>
 {% endblock %}
