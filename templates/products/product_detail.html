@@ -64,23 +64,25 @@
         <div class="row g-4 g-lg-5">
             <!-- Left: Gallery & Share -->
             <div class="col-lg-5">
-                {% with product.get_primary_image as primary_img %}
-                {% if primary_img %}
-                <img src="{{ primary_img.image.url }}" class="detail-gallery-main shadow-sm mb-3" id="main-img" alt="{{ product.name }}">
-                {% else %}
-                <div class="detail-gallery-main img-placeholder mb-3">
-                    {% if product.category == 'egg' %}
-                    <i class="fas fa-egg fa-5x text-warning"></i>
-                    {% elif product.category == 'desi_murgi' %}
-                    <i class="fas fa-drumstick-bite fa-5x text-success"></i>
-                    {% elif product.category == 'duck' %}
-                    <i class="fas fa-feather fa-5x text-success"></i>
+                <div class="position-relative overflow-hidden rounded-4 mb-3 product-watermark-wrap">
+                    {% with product.get_primary_image as primary_img %}
+                    {% if primary_img %}
+                    <img src="{{ primary_img.image.url }}" class="detail-gallery-main shadow-sm" id="main-img" alt="{{ product.name }}">
                     {% else %}
-                    <i class="fas fa-kiwi-bird fa-5x text-success"></i>
+                    <div class="detail-gallery-main img-placeholder">
+                        {% if product.category == 'egg' %}
+                        <i class="fas fa-egg fa-5x text-warning"></i>
+                        {% elif product.category == 'desi_murgi' %}
+                        <i class="fas fa-drumstick-bite fa-5x text-success"></i>
+                        {% elif product.category == 'duck' %}
+                        <i class="fas fa-feather fa-5x text-success"></i>
+                        {% else %}
+                        <i class="fas fa-kiwi-bird fa-5x text-success"></i>
+                        {% endif %}
+                    </div>
                     {% endif %}
+                    {% endwith %}
                 </div>
-                {% endif %}
-                {% endwith %}
 
                 {% if product.images.count > 1 %}
                 <div class="d-flex gap-2 flex-wrap mb-3">
