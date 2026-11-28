@@ -35,7 +35,13 @@ POULTRY_QA = {
 
 
 def get_ai_response(message):
+    from products.models import Product
     message_lower = message.lower()
+    if any(w in message_lower for w in ['available', 'list', 'what product']):
+        products = Product.objects.filter(is_available=True, quantity__gt=0)[:6]
+        if products.exists():
+            items = ', '.join(f"{p.name} (৳{p.price}/{p.get_unit_display()})" for p in products)
+            return f"Currently available from our verified farms: {items}. Browse the Products page to order!"
     for keyword, response in POULTRY_QA.items():
         if keyword in message_lower:
             return response

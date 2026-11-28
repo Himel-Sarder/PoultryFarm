@@ -56,7 +56,30 @@ def logout_view(request):
 
 @login_required
 def profile_view(request):
-    return render(request, 'accounts/profile.html')
+    from django.db.models import Sum
+    from orders.models import Order
+    from chat.models import ChatMessage
+
+    if request.user.is_buyer:
+        orders_qs = Order.objects.filter(buyer=request.user)
+    else:
+        orders_qs = Order.objects.filter(seller=request.user)
+
+    total_orders = orders_qs.count()
+    delivered_orders = orders_qs.filter(status='delivered').count()
+    pending_orders = orders_qs.filter(status__in=['pending', 'processing']).count()
+    total_amount = orders_qs.exclude(status='cancelled').aggregate(total=Sum('total_amount'))['total'] or 0
+    recent_orders = orders_qs.order_by('-created_at')[:5]
+    unread_messages = ChatMessage.objects.filter(receiver=request.user, is_read=False).count()
+
+    return render(request, 'accounts/profile.html', {
+        'total_orders': total_orders,
+        'delivered_orders': delivered_orders,
+        'pending_orders': pending_orders,
+        'total_amount': total_amount,
+        'recent_orders': recent_orders,
+        'unread_messages': unread_messages,
+    })
 
 
 @login_required

@@ -36,6 +36,7 @@ def chat_detail_view(request, user_id):
         message_text = request.POST.get('message', '').strip()
         if message_text:
             ChatMessage.objects.create(sender=request.user, receiver=contact, message=message_text)
+        return redirect('chat:chat_detail', user_id=user_id)
     # Mark messages as read
     ChatMessage.objects.filter(sender=contact, receiver=request.user, is_read=False).update(is_read=True)
     messages_list = ChatMessage.objects.filter(

@@ -76,4 +76,9 @@ def my_farm_view(request):
         return redirect('farms:create_farm')
     farm = request.user.farm_profile
     products = Product.objects.filter(seller=request.user)
-    return render(request, 'farms/my_farm.html', {'farm': farm, 'products': products})
+    active_products_count = products.filter(is_available=True).count()
+    return render(request, 'farms/my_farm.html', {
+        'farm': farm,
+        'products': products,
+        'active_products_count': active_products_count,
+    })
