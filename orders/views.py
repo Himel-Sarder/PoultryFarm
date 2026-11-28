@@ -20,16 +20,26 @@ def add_to_cart_view(request, product_id):
         messages.error(request, 'Only buyers can add to cart.')
         return redirect('products:product_detail', pk=product_id)
     product = get_object_or_404(Product, pk=product_id, is_available=True)
+    if product.quantity < 1:
+        messages.warning(request, f'{product.name} is currently out of stock.')
+        return redirect('products:product_detail', pk=product_id)
+    try:
+        qty = max(1, int(request.GET.get('qty') or request.POST.get('qty') or 1))
+    except (ValueError, TypeError):
+        qty = 1
     cart, _ = Cart.objects.get_or_create(buyer=request.user)
     cart_item, created = CartItem.objects.get_or_create(cart=cart, product=product)
     if not created:
-        if cart_item.quantity < product.quantity:
-            cart_item.quantity += 1
+        new_qty = min(product.quantity, cart_item.quantity + qty)
+        if new_qty > cart_item.quantity:
+            cart_item.quantity = new_qty
             cart_item.save()
-            messages.success(request, f'Updated quantity for {product.name}.')
+            messages.success(request, f'Updated quantity for {product.name} ({new_qty}).')
         else:
             messages.warning(request, 'Not enough stock available.')
     else:
+        cart_item.quantity = min(product.quantity, qty)
+        cart_item.save()
         messages.success(request, f'{product.name} added to cart.')
     return redirect('orders:cart')
 
@@ -97,6 +107,15 @@ def checkout_view(request):
             seller_items[seller].append(item)
 
         with transaction.atomic():
+            # Validate stock for all items before creating orders
+            for item in cart.items.select_related('product').all():
+                if item.quantity > item.product.quantity:
+                    messages.error(
+                        request,
+                        f'Not enough stock for {item.product.name} (available: {item.product.quantity}).'
+                    )
+                    return redirect('orders:cart')
+
             orders_created = []
             for seller, items in seller_items.items():
                 seller_subtotal = sum(i.get_subtotal() for i in items)
@@ -235,3 +254,175 @@ def update_order_status_view(request, pk):
         )
         messages.success(request, status_messages.get(new_status, 'Status updated.'))
     return redirect('orders:order_detail', pk=pk)
+
+
+@login_required
+def order_pdf_view(request, pk):
+    import io
+    from django.db.models import Q
+    from django.http import HttpResponse
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.units import mm
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+
+    order = get_object_or_404(
+        Order.objects.select_related('buyer', 'seller', 'seller__farm_profile').prefetch_related('items'),
+        Q(buyer=request.user) | Q(seller=request.user),
+        pk=pk,
+    )
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=18 * mm,
+        leftMargin=18 * mm,
+        topMargin=16 * mm,
+        bottomMargin=16 * mm,
+        title=f"Order_{order.pk}_Invoice",
+    )
+
+    brand_crimson = colors.HexColor("#9f1239")
+    brand_dark = colors.HexColor("#6b0f26")
+    brand_soft = colors.HexColor("#fff1f2")
+    slate_dark = colors.HexColor("#0f172a")
+    slate_muted = colors.HexColor("#64748b")
+    border_col = colors.HexColor("#e2e8f0")
+
+    styles = getSampleStyleSheet()
+    style_title = ParagraphStyle('InvTitle', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=20, textColor=colors.white, leading=24)
+    style_sub = ParagraphStyle('InvSub', parent=styles['Normal'], fontName='Helvetica', fontSize=9.5, textColor=colors.HexColor("#fde68a"), leading=13)
+    style_head_right = ParagraphStyle('InvRight', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=11, textColor=colors.white, alignment=2, leading=15)
+    style_head_right_sub = ParagraphStyle('InvRightSub', parent=styles['Normal'], fontName='Helvetica', fontSize=9, textColor=colors.HexColor("#ffe4e6"), alignment=2, leading=13)
+    style_label = ParagraphStyle('Label', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=8.5, textColor=brand_crimson, leading=12)
+    style_val = ParagraphStyle('Val', parent=styles['Normal'], fontName='Helvetica', fontSize=9.5, textColor=slate_dark, leading=13)
+    style_val_bold = ParagraphStyle('ValBold', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=9.5, textColor=slate_dark, leading=13)
+    style_footer = ParagraphStyle('Footer', parent=styles['Normal'], fontName='Helvetica', fontSize=8.5, textColor=slate_muted, alignment=1, leading=12)
+
+    elements = []
+
+    # Header Banner Table
+    header_data = [[
+        [
+            Paragraph("PoultryFarm", style_title),
+            Paragraph("100% Verified Local Farms &amp; Halal Certified", style_sub),
+        ],
+        [
+            Paragraph(f"INVOICE #{order.pk}", style_head_right),
+            Paragraph(f"Date: {order.created_at.strftime('%b %d, %Y %H:%M')}", style_head_right_sub),
+            Paragraph(f"Status: {order.get_status_display()}", style_head_right_sub),
+        ],
+    ]]
+    header_table = Table(header_data, colWidths=[105 * mm, 69 * mm])
+    header_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), brand_crimson),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 14),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 14),
+        ('TOPPADDING', (0, 0), (-1, -1), 14),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 14),
+        ('ROUNDEDCORNERS', [8, 8, 8, 8]),
+    ]))
+    elements.append(header_table)
+    elements.append(Spacer(1, 8 * mm))
+
+    # Billing & Payment Info
+    farm_name = order.seller.farm_profile.farm_name if order.seller.has_farm_profile else order.seller.full_name
+    verified_text = "Verified" if order.payment_verified else "Pending Verification"
+    info_data = [[
+        [
+            Paragraph("DELIVER TO", style_label),
+            Paragraph(order.buyer.full_name, style_val_bold),
+            Paragraph(f"Phone: {order.phone_number}", style_val),
+            Paragraph(f"Address: {order.delivery_address}", style_val),
+        ],
+        [
+            Paragraph("FARM &amp; PAYMENT DETAILS", style_label),
+            Paragraph(f"Farm: {farm_name}", style_val_bold),
+            Paragraph(f"Method: {order.get_payment_method_display()} ({verified_text})", style_val),
+            Paragraph(f"TrxID: {order.transaction_id}", style_val),
+        ],
+    ]]
+    info_table = Table(info_data, colWidths=[85 * mm, 85 * mm], hAlign='LEFT')
+    info_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), brand_soft),
+        ('BOX', (0, 0), (-1, -1), 0.75, colors.HexColor("#fecdd3")),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 12),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 12),
+        ('TOPPADDING', (0, 0), (-1, -1), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+    ]))
+    elements.append(info_table)
+    elements.append(Spacer(1, 8 * mm))
+
+    # Order Items Table
+    item_rows = [[
+        Paragraph("<b>#</b>", ParagraphStyle('TH', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=9, textColor=colors.white)),
+        Paragraph("<b>Product</b>", ParagraphStyle('TH', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=9, textColor=colors.white)),
+        Paragraph("<b>Unit Price</b>", ParagraphStyle('THR', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=9, textColor=colors.white, alignment=2)),
+        Paragraph("<b>Qty</b>", ParagraphStyle('THC', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=9, textColor=colors.white, alignment=1)),
+        Paragraph("<b>Subtotal</b>", ParagraphStyle('THR', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=9, textColor=colors.white, alignment=2)),
+    ]]
+    for idx, item in enumerate(order.items.all(), start=1):
+        item_rows.append([
+            Paragraph(str(idx), style_val),
+            Paragraph(item.product_name, style_val_bold),
+            Paragraph(f"BDT {item.product_price:.2f}", ParagraphStyle('R', parent=style_val, alignment=2)),
+            Paragraph(str(item.quantity), ParagraphStyle('C', parent=style_val, alignment=1)),
+            Paragraph(f"BDT {item.subtotal:.2f}", ParagraphStyle('RB', parent=style_val_bold, alignment=2)),
+        ])
+
+    items_table = Table(item_rows, colWidths=[12 * mm, 76 * mm, 32 * mm, 18 * mm, 36 * mm])
+    items_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), brand_dark),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#fcf8f9")]),
+        ('GRID', (0, 0), (-1, -1), 0.5, border_col),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 8),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+        ('TOPPADDING', (0, 0), (-1, -1), 8),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+    ]))
+    elements.append(items_table)
+    elements.append(Spacer(1, 6 * mm))
+
+    # Totals Summary Table
+    totals_rows = [
+        [Paragraph("Subtotal", style_val), Paragraph(f"BDT {order.subtotal:.2f}", ParagraphStyle('TR', parent=style_val, alignment=2))],
+    ]
+    if order.discount_amount:
+        label = f"Discount ({order.coupon_code})" if order.coupon_code else "Discount"
+        totals_rows.append([
+            Paragraph(label, style_val),
+            Paragraph(f"-BDT {order.discount_amount:.2f}", ParagraphStyle('TRD', parent=style_val, textColor=brand_crimson, alignment=2)),
+        ])
+    totals_rows.append([
+        Paragraph("<b>Grand Total</b>", ParagraphStyle('GTL', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=11, textColor=brand_dark)),
+        Paragraph(f"<b>BDT {order.total_amount:.2f}</b>", ParagraphStyle('GTR', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=11, textColor=brand_crimson, alignment=2)),
+    ])
+
+    totals_table = Table(totals_rows, colWidths=[45 * mm, 38 * mm], hAlign='RIGHT')
+    totals_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, -1), (-1, -1), brand_soft),
+        ('LINEABOVE', (0, -1), (-1, -1), 1, brand_crimson),
+        ('LEFTPADDING', (0, 0), (-1, -1), 10),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 10),
+        ('TOPPADDING', (0, 0), (-1, -1), 6),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+    ]))
+    elements.append(totals_table)
+    elements.append(Spacer(1, 14 * mm))
+
+    # Footer
+    elements.append(Paragraph("Thank you for ordering with PoultryFarm! For support, call +880 1745 532 992 or email hello@poultryfarm.bd.", style_footer))
+
+    doc.build(elements)
+    pdf_bytes = buffer.getvalue()
+    buffer.close()
+
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="PoultryFarm_Order_{order.pk}.pdf"'
+    return response

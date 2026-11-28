@@ -1,16 +1,27 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Q
+from django.core.paginator import Paginator
+from django.db.models import Q, Avg
+from django.db.models.functions import Coalesce
 from .models import Product, ProductImage, CATEGORY_CHOICES, Coupon
 from .forms import ProductForm, ProductImageForm
 from orders.models import Review
+from farms.models import FarmProfile
 
 
 def product_list_view(request):
-    products = Product.objects.filter(is_available=True).select_related('seller__farm_profile')
-    category = request.GET.get('category', '')
-    query = request.GET.get('q', '')
+    products = Product.objects.filter(is_available=True).select_related('seller__farm_profile').annotate(
+        avg_rating=Coalesce(Avg('reviews__rating'), 0.0)
+    )
+    category = request.GET.get('category', '').strip()
+    query = request.GET.get('q', '').strip()
+    sort = request.GET.get('sort', 'newest').strip()
+    in_stock = request.GET.get('in_stock', '').strip()
+    min_price = request.GET.get('min_price', '').strip()
+    max_price = request.GET.get('max_price', '').strip()
+    farm_id = request.GET.get('farm', '').strip()
+
     if category:
         products = products.filter(category=category)
     if query:
@@ -19,11 +30,51 @@ def product_list_view(request):
             Q(description__icontains=query) |
             Q(seller__farm_profile__farm_name__icontains=query)
         )
+    if in_stock == '1':
+        products = products.filter(quantity__gt=0)
+    if min_price:
+        try:
+            products = products.filter(price__gte=float(min_price))
+        except ValueError:
+            min_price = ''
+    if max_price:
+        try:
+            products = products.filter(price__lte=float(max_price))
+        except ValueError:
+            max_price = ''
+    selected_farm = None
+    if farm_id.isdigit():
+        selected_farm = FarmProfile.objects.filter(pk=int(farm_id), is_verified=True).first()
+        if selected_farm:
+            products = products.filter(seller=selected_farm.seller)
+
+    if sort == 'price_asc':
+        products = products.order_by('price')
+    elif sort == 'price_desc':
+        products = products.order_by('-price')
+    elif sort == 'rating':
+        products = products.order_by('-avg_rating', '-created_at')
+    else:
+        products = products.order_by('-created_at')
+
+    paginator = Paginator(products, 12)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    verified_farms = FarmProfile.objects.filter(is_verified=True).order_by('farm_name')
+
     return render(request, 'products/product_list.html', {
-        'products': products,
+        'products': page_obj,
+        'page_obj': page_obj,
+        'total_count': paginator.count,
         'categories': CATEGORY_CHOICES,
+        'verified_farms': verified_farms,
         'selected_category': category,
+        'selected_farm': selected_farm,
+        'farm_id': farm_id,
         'query': query,
+        'sort': sort,
+        'in_stock': in_stock,
+        'min_price': min_price,
+        'max_price': max_price,
     })
 
 
@@ -48,9 +99,12 @@ def product_detail_view(request, pk):
 def add_review_view(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == 'POST' and request.user.is_buyer:
-        rating = int(request.POST.get('rating', 5))
-        comment = request.POST.get('comment', '')
-        review, created = Review.objects.update_or_create(
+        try:
+            rating = max(1, min(5, int(request.POST.get('rating', 5))))
+        except (ValueError, TypeError):
+            rating = 5
+        comment = request.POST.get('comment', '').strip()
+        Review.objects.update_or_create(
             product=product, buyer=request.user,
             defaults={'rating': rating, 'comment': comment}
         )
@@ -128,12 +182,14 @@ def delete_product_image_view(request, pk):
 
 
 def validate_coupon_view(request):
-    import json
     from django.http import JsonResponse
     from django.utils import timezone
     if request.method == 'POST':
         code = request.POST.get('code', '').strip().upper()
-        order_amount = float(request.POST.get('amount', 0))
+        try:
+            order_amount = float(request.POST.get('amount', 0))
+        except (ValueError, TypeError):
+            order_amount = 0.0
         try:
             coupon = Coupon.objects.get(code=code)
             now = timezone.now()
